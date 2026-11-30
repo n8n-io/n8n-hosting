@@ -17,7 +17,7 @@ tests:
       hpa.worker.enabled: true
     asserts:
       - failedTemplate:
-          errorMessage: 'hpa.worker.enabled and keda.worker.enabled are both true, so the HPA and KEDA would both scale workers. Set hpa.worker.enabled=false to scale them with KEDA, or keda.worker.enabled=false to scale them with the HPA.'
+          errorMessage: 'hpa.worker.enabled and keda.worker.enabled are both true (keda.worker.enabled defaults to true with keda.enabled), so the HPA and KEDA would both scale workers. Set hpa.worker.enabled=false to scale them with KEDA, or keda.worker.enabled=false to scale them with the HPA.'
 
   - it: fails when the HPA and KEDA both scale webhook processors
     template: templates/deployment-main.yaml

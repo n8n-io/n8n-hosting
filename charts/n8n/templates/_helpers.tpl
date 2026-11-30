@@ -476,7 +476,7 @@ so the editor route would also answer on the webhook hosts. */}}
 {{- end -}}
 {{- /* Each component has one autoscaler, so the HPA and KEDA never both own its replica count. */}}
 {{- if and .Values.hpa.worker.enabled (include "n8n.kedaScalerEnabled" (dict "root" . "component" "worker")) -}}
-{{- $errs = append $errs "hpa.worker.enabled and keda.worker.enabled are both true, so the HPA and KEDA would both scale workers. Set hpa.worker.enabled=false to scale them with KEDA, or keda.worker.enabled=false to scale them with the HPA." -}}
+{{- $errs = append $errs "hpa.worker.enabled and keda.worker.enabled are both true (keda.worker.enabled defaults to true with keda.enabled), so the HPA and KEDA would both scale workers. Set hpa.worker.enabled=false to scale them with KEDA, or keda.worker.enabled=false to scale them with the HPA." -}}
 {{- end -}}
 {{- if and .Values.hpa.webhookProcessor.enabled (include "n8n.kedaScalerEnabled" (dict "root" . "component" "webhook-processor")) -}}
 {{- $errs = append $errs "hpa.webhookProcessor.enabled and keda.webhookProcessor.enabled are both true, so the HPA and KEDA would both scale webhook processors. Set hpa.webhookProcessor.enabled=false to scale them with KEDA, or keda.webhookProcessor.enabled=false to scale them with the HPA." -}}

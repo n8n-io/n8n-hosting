@@ -962,6 +962,15 @@ if [[ -n "$changes" ]]; then
   if [[ "$wp_ingress_set" == false ]] && truthy webhookProcessor.enabled && truthy ingress.enabled; then
     check "The chart now renders the webhook Ingress, which sends production webhooks to the webhook processors. On a controller that gives each Ingress its own load balancer, such as the AWS Load Balancer Controller, add the same group annotation to ingress.annotations and ingress.webhook.annotations."
   fi
+  # 1.x rendered no HPA at all with keda.enabled. An HPA still on here scales a
+  # component KEDA does not, so it is new, and it takes over the replica count.
+  if truthy keda.enabled && queue_mode && [[ "$(q '(.queueMode.workerReplicaCount // 2) > 0')" == "true" ]] &&
+    truthy hpa.worker.enabled; then
+    check "The chart now renders the worker HPA, which 1.x left out with keda.enabled. The worker Deployment runs one replica on upgrade until the HPA scales it to hpa.worker.minReplicas."
+  fi
+  if truthy keda.enabled && queue_mode && truthy webhookProcessor.enabled && truthy hpa.webhookProcessor.enabled; then
+    check "The chart now renders the webhook processor HPA, which 1.x left out with keda.enabled. The webhook processor Deployment runs one replica on upgrade until the HPA scales it to hpa.webhookProcessor.minReplicas."
+  fi
   if truthy networkPolicy.enabled && [[ "$(q '.networkPolicy.egress // [] | length')" == "0" ]]; then
     check "networkPolicy.egress is empty, so the NetworkPolicy now allows all egress. UPGRADING.md has the 1.x rules to keep them."
   fi
