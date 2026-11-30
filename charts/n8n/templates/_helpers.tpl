@@ -776,7 +776,7 @@ Call with the root context and the component name, e.g.
 Whether an autoscaler owns a component's replica count, and so whether the
 chart leaves spec.replicas off its Deployment and lets Kubernetes default it
 to 1 on first create. KEDA owns the count wherever a ScaledObject renders,
-and the built-in HPA owns it wherever KEDA does not scale the component.
+and the built-in HPA owns it when enabled for a component KEDA does not scale.
 
 Call with the root context and the component name, e.g.
   (dict "root" . "component" "worker")
