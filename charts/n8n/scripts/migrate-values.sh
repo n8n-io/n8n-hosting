@@ -923,6 +923,26 @@ if present s3.storage.mode; then
   remove s3.storage.mode "s3.enabled sets the binary data mode."
 fi
 
+# --- Autoscaling ---
+# 2.0 fails the render where the HPA and KEDA both scale a component, and where
+# KEDA is on for workers with no triggers. 1.x let KEDA win, and read an empty
+# keda.worker.triggers as KEDA off for workers, so these keep the 1.x behaviour.
+if truthy keda.enabled && queue_mode && [[ "$(q '.keda.worker.enabled')" != "false" ]] &&
+  [[ "$(q '(.queueMode.workerReplicaCount // 2) > 0')" == "true" ]]; then
+  if present keda.worker.triggers && empty_at keda.worker.triggers; then
+    u '.keda.worker = {"enabled": false} + (.keda.worker | del(.enabled))'
+    changed "Set keda.worker.enabled to false. keda.worker.triggers is empty, which 1.x read as KEDA off for workers."
+  elif truthy hpa.worker.enabled; then
+    u '.hpa.worker.enabled = false'
+    changed "Set hpa.worker.enabled to false. KEDA scaled workers in 1.x, and the chart rendered no worker HPA."
+  fi
+fi
+if truthy keda.enabled && queue_mode && truthy webhookProcessor.enabled && truthy keda.webhookProcessor.enabled &&
+  ! empty_at keda.webhookProcessor.triggers && truthy hpa.webhookProcessor.enabled; then
+  u '.hpa.webhookProcessor.enabled = false'
+  changed "Set hpa.webhookProcessor.enabled to false. KEDA scaled webhook processors in 1.x, and the chart rendered no webhook processor HPA."
+fi
+
 # --- Checks on 1.x behaviour the script leaves to you ---
 if [[ -n "$changes" ]]; then
   if truthy s3.enabled && [[ "$s3_mode_set" == false && "$mode_checked" == false ]] &&
@@ -941,6 +961,15 @@ if [[ -n "$changes" ]]; then
   fi
   if [[ "$wp_ingress_set" == false ]] && truthy webhookProcessor.enabled && truthy ingress.enabled; then
     check "The chart now renders the webhook Ingress, which sends production webhooks to the webhook processors. On a controller that gives each Ingress its own load balancer, such as the AWS Load Balancer Controller, add the same group annotation to ingress.annotations and ingress.webhook.annotations."
+  fi
+  # 1.x rendered no HPA at all with keda.enabled. An HPA still on here scales a
+  # component KEDA does not, so it is new, and it takes over the replica count.
+  if truthy keda.enabled && queue_mode && [[ "$(q '(.queueMode.workerReplicaCount // 2) > 0')" == "true" ]] &&
+    truthy hpa.worker.enabled; then
+    check "The chart now renders the worker HPA, which 1.x left out with keda.enabled. The worker Deployment runs one replica on upgrade until the HPA scales it to hpa.worker.minReplicas."
+  fi
+  if truthy keda.enabled && queue_mode && truthy webhookProcessor.enabled && truthy hpa.webhookProcessor.enabled; then
+    check "The chart now renders the webhook processor HPA, which 1.x left out with keda.enabled. The webhook processor Deployment runs one replica on upgrade until the HPA scales it to hpa.webhookProcessor.minReplicas."
   fi
   if truthy networkPolicy.enabled && [[ "$(q '.networkPolicy.egress // [] | length')" == "0" ]]; then
     check "networkPolicy.egress is empty, so the NetworkPolicy now allows all egress. UPGRADING.md has the 1.x rules to keep them."

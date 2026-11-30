@@ -1,0 +1,10 @@
+queueMode:
+  enabled: true
+hpa:
+  worker:
+    enabled: true
+keda:
+  enabled: true
+  worker:
+    enabled: false
+    triggers: []
