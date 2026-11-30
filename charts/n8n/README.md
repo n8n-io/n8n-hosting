@@ -2,13 +2,26 @@
 
 The official Helm chart for [n8n](https://n8n.io), the workflow automation platform, maintained by n8n. It is built for production use and supports queue mode, multi-main HA, webhook processors, task runners, HPA, PDB, network policies, and S3 external storage.
 
-## Release schedule
+For a quickstart guide to installing n8n with this chart, see [Install with Helm](https://docs.n8n.io/deploy/host-n8n/install-options/install-with-helm) in the n8n documentation.
 
-We release a new chart version every week. Each Wednesday, the day after n8n's weekly release, the chart moves to the latest `stable` n8n version.
+## Release lines
+
+We maintain two chart lines. Each line is built and tested for one n8n major version.
+
+| Chart | n8n | Branch | Takes |
+|---|---|---|---|
+| 2.x | 3.x | [`main`](https://github.com/n8n-io/n8n-hosting/tree/main) | All changes |
+| 1.x | 2.x | [`release/n8n-2.x`](https://github.com/n8n-io/n8n-hosting/tree/release/n8n-2.x) | Fixes, and additive features as required, for as long as n8n supports 2.x |
+
+Both lines publish to the same OCI repository. `helm install` and `helm upgrade` with no `--version` take the newest 2.x release. To stay on n8n 2.x, pass a 1.x version to `--version`.
+
+To move from chart 1.x to 2.x, follow [UPGRADING.md](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/UPGRADING.md). Chart 2.0 changes values keys and moves n8n to 3.0. The guide includes a script that migrates your values file.
+
+### Release schedule
+
+New versions of each chart line are released weekly, usually on Wednesdays.
 
 Each chart release pins one n8n version as its `appVersion`, and installs that version by default. Chart versions are numbered separately from n8n versions, so check the [release notes](https://github.com/n8n-io/n8n-hosting/releases) to see which n8n version a release carries.
-
-Chart 2.x installs n8n 3.x and is released from `main`. Chart 1.x installs n8n 2.x. It is maintained on the [`release/n8n-2.x`](https://github.com/n8n-io/n8n-hosting/tree/release/n8n-2.x) branch, and its weekly releases stay on n8n 2.x. Both lines publish to the same OCI repository. To stay on 1.x, pass a 1.x version to `--version`.
 
 ## Prerequisites
 
