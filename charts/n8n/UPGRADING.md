@@ -420,7 +420,7 @@ n8n 3.0 no longer reads these variables. It logs a warning at startup for each o
 
 The chart no longer sets `OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS`. In queue mode, n8n 3.0 always runs manual executions on workers. If you set the variable in `chartEnvOverrides`, the render fails. Remove it there and from your `env` maps, because n8n 3.0 logs a warning while it is set.
 
-The chart sets `N8N_RUNNERS_MODE: external` on main and the webhook processors in queue mode, so they log no internal-mode warning. If you set `N8N_RUNNERS_MODE` in `env.shared` or `env.main` in queue mode, or in `env.webhookProcessor` with webhook processors enabled, the render fails. Move it to `chartEnvOverrides` for the same component. See [decision 0031](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/decisions/0031-queue-mode-main-and-webhook-run-external-runner-mode.md).
+The chart sets `N8N_RUNNERS_MODE: external` on main and the webhook processors in queue mode, so they log no internal-mode warning. If you set `N8N_RUNNERS_MODE` in `env.shared` or `env.main` in queue mode, or in `env.webhookProcessor` with webhook processors enabled, the render fails. Move it to `chartEnvOverrides` for the same component.
 
 #### Image changes
 

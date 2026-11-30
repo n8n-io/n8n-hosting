@@ -25,7 +25,7 @@ n8n recommends self-hosting for expert users. Mistakes can lead to data loss, se
 
 ### n8n 3.0
 
-`n8n-deployment.yaml` pins the n8n image these manifests are tested with. The pin moves to n8n 3.x when 3.0 becomes n8n's stable release.
+`n8n-deployment.yaml` pins the n8n image these manifests are tested with. It pins n8n 3.x.
 
 Before you upgrade:
 

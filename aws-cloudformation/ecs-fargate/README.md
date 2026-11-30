@@ -138,7 +138,7 @@ New stacks are unaffected, they start directly on the pinned versions.
 
 ### n8n 3.0
 
-The `N8nVersion` default moves to n8n 3.x when 3.0 becomes n8n's stable release.
+The `N8nVersion` default is an n8n 3.x version.
 
 Before you pass a 3.x version:
 
