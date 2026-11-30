@@ -386,7 +386,7 @@ See [task-runners.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n
 
 The built-in HPA scales workers based on CPU utilization. For queue-based workloads, [KEDA](https://keda.sh) can scale workers based on Redis queue length, which is more responsive to actual demand.
 
-When `keda.enabled` is true, the chart creates KEDA `ScaledObject` resources for workers, and optionally webhook processors. Each one replaces the built-in HPA for its component. KEDA must be installed in the cluster.
+When `keda.enabled` is true, the chart creates a KEDA `ScaledObject` for each component KEDA scales: workers with at least one trigger in `keda.worker.triggers`, and webhook processors with `keda.webhookProcessor.enabled` and at least one trigger. Each `ScaledObject` replaces the built-in HPA for its component. KEDA must be installed in the cluster.
 
 ```bash
 # Install KEDA
