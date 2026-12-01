@@ -4,6 +4,34 @@ All notable changes to the n8n Helm chart will be documented in this file.
 
 This file is automatically managed by [Release Please](https://github.com/googleapis/release-please).
 
+## [2.0.0](https://github.com/n8n-io/n8n-hosting/compare/v1.16.0...v2.0.0) (2026-12-01)
+
+Chart 2.0.0 brings n8n 3.0 to Kubernetes, and makes n8n safer to run and simpler to configure. Environment variables now go in one map per component, and the chart catches mistakes in your values before anything is deployed, naming the fix for each one. Upgrading from 1.x comes with a script that migrates your values file for you.
+
+Chart 1.x continues for n8n 2.x on the [`release/n8n-2.x`](https://github.com/n8n-io/n8n-hosting/tree/release/n8n-2.x) branch.
+
+### What's changed
+
+- **n8n 3.0:** the chart installs n8n 3.0 by default. It no longer sets `OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS`, which n8n 3.0 removed. In queue mode, main and webhook processors use external task runner mode.
+- **Task runners on by default:** worker pods, or the main pod in standalone mode, run a task runner sidecar that executes Code node code away from the n8n process. The sidecar needs a token in your core Secret.
+- **Environment variables as maps:** the `env.shared`, `env.main`, `env.worker`, `env.webhookProcessor` and `env.taskRunner` maps replace the `extraEnv` lists. Maps merge across values files, so an overlay file only sets the variables it changes.
+- **Strict values checks:** the chart rejects values keys it doesn't know, so a misspelled key stops the installation instead of passing unnoticed. Keys that chart 2.0 retired fail with an error that names the replacement.
+- **Gateway API and a separate webhook host:** the chart can attach n8n to a Gateway with an `HTTPRoute`, and can serve webhooks on a host of their own. It sets n8n's public URLs and proxy settings from the hosts it routes.
+- **Binary data in S3:** with `s3.enabled: true`, n8n stores binary data in the bucket instead of on each pod's disk.
+- **Tighter, portable defaults:** n8n's pods no longer get a Kubernetes API token, a Role or service link variables unless you turn them on. The templates no longer add ingress controller or cloud provider annotations, and the NetworkPolicy applies your ingress and egress values.
+- **Autoscaling per component:** workers and webhook processors each scale with either the HPA or KEDA.
+- **A values migration script:** `scripts/migrate-values.sh` in the chart converts a chart 1.x values file to chart 2.0, and reports what it changed.
+
+### Before you upgrade
+
+Read [UPGRADING.md](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/UPGRADING.md). It takes you through the upgrade in order:
+
+1. Fix what n8n 3.0 breaks, using n8n's Migration Report.
+2. Back up your database. The move to n8n 3.0 is one way.
+3. Convert your values file with the migration script.
+
+The release candidate entries below list each change in detail.
+
 ## [2.0.0-rc.2](https://github.com/n8n-io/n8n-hosting/compare/v2.0.0-rc.1...v2.0.0-rc.2) (2026-11-13)
 
 
