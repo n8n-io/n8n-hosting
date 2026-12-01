@@ -23,7 +23,7 @@ docker compose stop
 
 ### n8n 3.0
 
-`N8N_VERSION` in the [`.env`](.env) file pins the n8n version this example is tested with. The pin moves to n8n 3.x when 3.0 becomes n8n's stable release.
+`N8N_VERSION` in the [`.env`](.env) file pins the n8n version this example is tested with. It pins n8n 3.x.
 
 Before you upgrade:
 
