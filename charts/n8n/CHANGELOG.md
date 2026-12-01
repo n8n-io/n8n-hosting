@@ -4,21 +4,33 @@ All notable changes to the n8n Helm chart will be documented in this file.
 
 This file is automatically managed by [Release Please](https://github.com/googleapis/release-please).
 
-## [2.0.0](https://github.com/n8n-io/n8n-hosting/compare/v2.0.0-rc.2...v2.0.0) (2026-12-01)
+## [2.0.0](https://github.com/n8n-io/n8n-hosting/compare/v1.16.0...v2.0.0) (2026-12-01)
 
+Chart 2.0.0 brings n8n 3.0 to Kubernetes, and makes n8n safer to run and simpler to configure. Environment variables now go in one map per component, and the chart catches mistakes in your values before anything is deployed, naming the fix for each one. Upgrading from 1.x comes with a script that migrates your values file for you.
 
-### ⚠ BREAKING CHANGES
+Chart 1.x continues for n8n 2.x on the [`release/n8n-2.x`](https://github.com/n8n-io/n8n-hosting/tree/release/n8n-2.x) branch.
 
-* **chart:** move to n8n 3.x, drop OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS and set external runner mode on main and webhook processors ([#289](https://github.com/n8n-io/n8n-hosting/issues/289))
-* **chart:** scale each component with the HPA or KEDA, and add keda.worker.enabled ([#307](https://github.com/n8n-io/n8n-hosting/issues/307))
+### What's changed
 
-### Features
+- **n8n 3.0:** the chart installs n8n 3.0 by default. It no longer sets `OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS`, which n8n 3.0 removed. In queue mode, main and webhook processors use external task runner mode.
+- **Task runners on by default:** worker pods, or the main pod in standalone mode, run a task runner sidecar that executes Code node code away from the n8n process. The sidecar needs a token in your core Secret.
+- **Environment variables as maps:** the `env.shared`, `env.main`, `env.worker`, `env.webhookProcessor` and `env.taskRunner` maps replace the `extraEnv` lists. Maps merge across values files, so an overlay file only sets the variables it changes.
+- **Strict values checks:** the chart rejects values keys it doesn't know, so a misspelled key stops the installation instead of passing unnoticed. Keys that chart 2.0 retired fail with an error that names the replacement.
+- **Gateway API and a separate webhook host:** the chart can attach n8n to a Gateway with an `HTTPRoute`, and can serve webhooks on a host of their own. It sets n8n's public URLs and proxy settings from the hosts it routes.
+- **Binary data in S3:** with `s3.enabled: true`, n8n stores binary data in the bucket instead of on each pod's disk.
+- **Tighter, portable defaults:** n8n's pods no longer get a Kubernetes API token, a Role or service link variables unless you turn them on. The templates no longer add ingress controller or cloud provider annotations, and the NetworkPolicy applies your ingress and egress values.
+- **Autoscaling per component:** workers and webhook processors each scale with either the HPA or KEDA.
+- **A values migration script:** `scripts/migrate-values.sh` in the chart converts a chart 1.x values file to chart 2.0, and reports what it changed.
 
-* **chart:** bump n8n to 2.48.5 ([#302](https://github.com/n8n-io/n8n-hosting/issues/302)) ([f2155ad](https://github.com/n8n-io/n8n-hosting/commit/f2155ada1ab67348dcb0c09d3b6c193337c6e947))
-* **chart:** bump n8n to 2.49.6 ([#305](https://github.com/n8n-io/n8n-hosting/issues/305)) ([54952bf](https://github.com/n8n-io/n8n-hosting/commit/54952bf45279555fa548a3955a5c8c06f76a1340))
-* **chart:** let KEDA ScaledObjects for workers and webhook processors take advanced HPA behaviour ([#282](https://github.com/n8n-io/n8n-hosting/issues/282)) ([7f11ea4](https://github.com/n8n-io/n8n-hosting/commit/7f11ea4e458d56dd559745396fe2d69f9cc8af0c))
-* **chart:** move to n8n 3.x, drop OFFLOAD_MANUAL_EXECUTIONS_TO_WORKERS and set external runner mode on main and webhook processors ([#289](https://github.com/n8n-io/n8n-hosting/issues/289)) ([867eef2](https://github.com/n8n-io/n8n-hosting/commit/867eef2219f37c05cec59a8ca4dc10e39816773b))
-* **chart:** scale each component with the HPA or KEDA, and add keda.worker.enabled ([#307](https://github.com/n8n-io/n8n-hosting/issues/307)) ([6fb00dd](https://github.com/n8n-io/n8n-hosting/commit/6fb00dd39323280e2efbb8e5f24119e2272ecf88))
+### Before you upgrade
+
+Read [UPGRADING.md](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/UPGRADING.md). It takes you through the upgrade in order:
+
+1. Fix what n8n 3.0 breaks, using n8n's Migration Report.
+2. Back up your database. The move to n8n 3.0 is one way.
+3. Convert your values file with the migration script.
+
+The release candidate entries below list each change in detail.
 
 ## [2.0.0-rc.2](https://github.com/n8n-io/n8n-hosting/compare/v2.0.0-rc.1...v2.0.0-rc.2) (2026-11-13)
 
