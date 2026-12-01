@@ -604,7 +604,7 @@ Each sidecar requests 100m CPU and 128Mi of memory, with limits of 500m and 512M
 
 **How it works:** The n8n process that executes workflows runs a task broker on port 5679, and its runner sidecar connects to that broker over localhost to receive and execute code tasks. In queue mode the executing process is the worker, so only worker pods run a broker and get a sidecar. n8n starts no broker on main pods in queue mode. The chart sets `N8N_RUNNERS_MODE: external` on main and the webhook processors there, so n8n logs no internal-mode warning on them.
 
-**Requires n8n 2.13.0 or later.** Earlier versions also run a broker on main pods, and 1.108.0 to 2.12.x need a runner there for the MCP Server Trigger, so pinning `image.tag` below 2.13.0 leaves those executions without a runner. The chart does not enforce this version floor when `image.tag` is overridden.
+This layout is built for n8n 3.x, the version chart 2.x runs. To run n8n 2.x, use chart 1.x.
 
 **Auth token:** the runner and the broker authenticate with a shared token. The chart reads it from the core Secret, the one that holds the encryption key, under the key `N8N_RUNNERS_AUTH_TOKEN`:
 
