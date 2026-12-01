@@ -4,9 +4,9 @@ This file explains what to change when you move to a new major version of the ch
 
 ## Upgrading to 2.0
 
-Chart 2.0 is still in development. Its guidance may change before 2.0.0 is released.
-
 Chart 2.0 runs n8n 3.0, so this upgrade moves both the chart and n8n. Follow the steps below in order. The sections after them describe each change, and the table in [Which sections apply to you](#which-sections-apply-to-you) tells you which ones to read.
+
+`helm install` and `helm upgrade` with no `--version` now resolve to chart 2.x. To stay on 1.x and n8n 2.x, pass a 1.x version.
 
 ### Upgrade steps
 

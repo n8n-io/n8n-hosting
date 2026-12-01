@@ -2,13 +2,26 @@
 
 The official Helm chart for [n8n](https://n8n.io), the workflow automation platform, maintained by n8n. It is built for production use and supports queue mode, multi-main HA, webhook processors, task runners, HPA, PDB, network policies, and S3 external storage.
 
-## Release schedule
+For a quickstart guide to installing n8n with this chart, see [Install with Helm](https://docs.n8n.io/deploy/host-n8n/install-options/install-with-helm) in the n8n documentation.
 
-We release a new chart version every week. Each Wednesday, the day after n8n's weekly release, the chart moves to the latest `stable` n8n version.
+## Release lines
+
+We maintain two chart lines. Each line is built and tested for one n8n major version.
+
+| Chart | n8n | Branch | Takes |
+|---|---|---|---|
+| 2.x | 3.x | [`main`](https://github.com/n8n-io/n8n-hosting/tree/main) | All changes |
+| 1.x | 2.x | [`release/n8n-2.x`](https://github.com/n8n-io/n8n-hosting/tree/release/n8n-2.x) | Fixes, and additive features as required, for as long as n8n supports 2.x |
+
+Both lines publish to the same OCI repository. `helm install` and `helm upgrade` with no `--version` take the newest 2.x release. To stay on n8n 2.x, pass a 1.x version to `--version`.
+
+To move from chart 1.x to 2.x, follow [UPGRADING.md](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/UPGRADING.md). Chart 2.0 changes values keys and moves n8n to 3.0. The guide includes a script that migrates your values file.
+
+### Release schedule
+
+New versions of each chart line are released weekly, usually on Wednesdays.
 
 Each chart release pins one n8n version as its `appVersion`, and installs that version by default. Chart versions are numbered separately from n8n versions, so check the [release notes](https://github.com/n8n-io/n8n-hosting/releases) to see which n8n version a release carries.
-
-Chart 1.x installs n8n 2.x. It is maintained on the [`release/n8n-2.x`](https://github.com/n8n-io/n8n-hosting/tree/release/n8n-2.x) branch, and its weekly releases stay on n8n 2.x. Chart 2.0 is being built on `main` and is published as release candidates, `2.0.0-rc.1`, `2.0.0-rc.2` and so on. Helm skips release candidates unless you pass `--devel` or name the exact version, so `helm install` and `helm upgrade` keep resolving to the latest 1.x release.
 
 ## Prerequisites
 
@@ -20,16 +33,25 @@ Chart 1.x installs n8n 2.x. It is maintained on the [`release/n8n-2.x`](https://
 
 ## Install
 
-```bash
-# OCI registry (recommended)
-helm install n8n oci://ghcr.io/n8n-io/n8n-helm-chart/n8n --version 1.0.0 -f my-values.yaml
-```
+1. **Set up external services** — PostgreSQL and Redis for queue mode (not needed for standalone mode)
+
+2. **Create required secrets:**
+   ```bash
+   ./examples/create-secrets.sh
+   ```
+
+3. **Choose a values file** from the [examples](https://github.com/n8n-io/n8n-hosting/tree/main/charts/n8n/examples) directory and customize it
+
+4. **Install** from the OCI registry:
+   ```bash
+   helm install n8n oci://ghcr.io/n8n-io/n8n-helm-chart/n8n --version 2.0.0 -f my-values.yaml
+   ```
 
 ### Verify the chart
 
 Each release is signed with [cosign](https://docs.sigstore.dev/cosign/system_config/installation/) keyless signing. The signature records that the chart was built by this repository's release workflow, on `main` or on a `release/n8n-<major>.x` maintenance branch. No key is involved, so there is nothing for you to download first.
 
-To check a chart version before you install it, run the command below. Replace `<chart-version>` with the version you pass to `helm install --version`, for example `1.14.0`. This is the chart version, not the n8n version.
+To check a chart version before you install it, run the command below. Replace `<chart-version>` with the version you pass to `helm install --version`, for example `2.0.0`. This is the chart version, not the n8n version.
 
 ```bash
 cosign verify ghcr.io/n8n-io/n8n-helm-chart/n8n:<chart-version> \
@@ -40,22 +62,6 @@ cosign verify ghcr.io/n8n-io/n8n-helm-chart/n8n:<chart-version> \
 The command fails if the chart is unsigned, if it was signed by anything other than that workflow, or if the chart changed after it was signed.
 
 Versions released before signing was introduced have no signature, so the command fails for them.
-
-## Quick Start
-
-1. **Set up external services** — PostgreSQL and Redis for queue mode (not needed for standalone mode)
-
-2. **Create required secrets:**
-   ```bash
-   ./examples/create-secrets.sh
-   ```
-
-3. **Choose a values file** from the [examples](https://github.com/n8n-io/n8n-hosting/tree/main/charts/n8n/examples) directory and customize it
-
-4. **Deploy:**
-   ```bash
-   helm install n8n oci://ghcr.io/n8n-io/n8n-helm-chart/n8n --version 1.0.0 -f my-values.yaml
-   ```
 
 ## Architecture
 
@@ -84,6 +90,7 @@ All three use the same n8n container image, differentiated by command/args.
 | [multi-main-queue.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/examples/multi-main-queue.yaml) | Multi-main HA (Enterprise license required) |
 | [task-runners.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/examples/task-runners.yaml) | Queue mode with task runner sidecars |
 | [production-s3.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/examples/production-s3.yaml) | Production with S3, HPA, multi-main |
+| [mcp-server.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/examples/mcp-server.yaml) | MCP Server Trigger scaled across webhook processors |
 | [keda-autoscaling.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/examples/keda-autoscaling.yaml) | Redis queue-length scaling with KEDA |
 | [https-ingress.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/examples/https-ingress.yaml) | HTTPS Ingress with TLS and webhook processor routing |
 | [gateway-httproute.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/examples/gateway-httproute.yaml) | Gateway API HTTPRoute with webhook processor routing |
@@ -242,7 +249,7 @@ Some load balancers send traffic straight to the pod IPs, such as the AWS Load B
 
 ### MCP Server Trigger with multiple webhook processors
 
-MCP Server Trigger endpoints (`/mcp/`) are served by the webhook processors, so scaling `webhookProcessor.replicaCount` (or its HPA/KEDA) scales MCP alongside regular webhooks — no dedicated single-replica pod or session affinity is required. This relies on n8n's queue-mode/multi-instance MCP support added in **n8n 2.8.0** ([n8n-io/n8n#25147](https://github.com/n8n-io/n8n/pull/25147)), which recreates MCP sessions from Redis and runs tool calls on workers.
+MCP Server Trigger endpoints (`/mcp/`) are served by the webhook processors, so scaling `webhookProcessor.replicaCount` (or its HPA/KEDA) scales MCP alongside regular webhooks — no dedicated single-replica pod or session affinity is required.
 
 Multi-main deployments need sticky sessions at the load-balancing layer. Set your ingress controller's affinity annotations in `ingress.annotations`, or set `service.sessionAffinity.enabled=true` for Kubernetes `ClientIP` affinity. [https-ingress.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/examples/https-ingress.yaml) shows cookie affinity for ingress-nginx.
 
@@ -350,7 +357,7 @@ n8n stores binary data, such as files passed between nodes, in one of several pl
 
 Standalone on SQLite needs `persistence.enabled: true` for its database, so without S3 its binary data is on the PVC.
 
-On n8n 2.x, an install that already has `/home/node/.n8n/binaryData` keeps using it, and a new install uses `storage`. n8n 3.0 renames `binaryData` to `storage` on its first start, and the files in it stay readable. See [UPGRADING.md](UPGRADING.md#n8n-30) for the case where both directories exist.
+n8n 3.0 renames `/home/node/.n8n/binaryData` to `storage` on its first start, and the files in it stay readable. See [UPGRADING.md](UPGRADING.md#n8n-30) for the case where both directories exist.
 
 S3 binary data storage needs an n8n Business or Enterprise licence. Without one, n8n exits at boot and logs that the licence is missing, so the chart requires `license.enabled: true` alongside `s3.enabled: true`.
 
@@ -597,7 +604,7 @@ Each sidecar requests 100m CPU and 128Mi of memory, with limits of 500m and 512M
 
 **How it works:** The n8n process that executes workflows runs a task broker on port 5679, and its runner sidecar connects to that broker over localhost to receive and execute code tasks. In queue mode the executing process is the worker, so only worker pods run a broker and get a sidecar. n8n starts no broker on main pods in queue mode. The chart sets `N8N_RUNNERS_MODE: external` on main and the webhook processors there, so n8n logs no internal-mode warning on them.
 
-**Requires n8n 2.13.0 or later.** Earlier versions also run a broker on main pods, and 1.108.0 to 2.12.x need a runner there for the MCP Server Trigger, so pinning `image.tag` below 2.13.0 leaves those executions without a runner. The chart does not enforce this version floor when `image.tag` is overridden.
+This layout is built for n8n 3.x, the version chart 2.x runs. To run n8n 2.x, use chart 1.x.
 
 **Auth token:** the runner and the broker authenticate with a shared token. The chart reads it from the core Secret, the one that holds the encryption key, under the key `N8N_RUNNERS_AUTH_TOKEN`:
 
@@ -700,9 +707,7 @@ See [keda-autoscaling.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/char
 
 ## Upgrading
 
-Chart version bumps are automated via Release Please. Check the [CHANGELOG](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/CHANGELOG.md) for breaking changes before upgrading.
-
-Before you move to a new major version, read [UPGRADING.md](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/UPGRADING.md). It explains how to find the values you must change, and what else each major changes. For 2.0, `scripts/migrate-values.sh` in the chart converts most of a 1.x values file. Review its output, and read its limits under "The migration script" in UPGRADING.md. The guidance for 2.0 is still being written while 2.0 is in development.
+Read the [CHANGELOG](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/CHANGELOG.md) before you upgrade. To move to a new major version, follow [UPGRADING.md](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/UPGRADING.md).
 
 ```bash
 helm upgrade n8n oci://ghcr.io/n8n-io/n8n-helm-chart/n8n --version <new-version> -f my-values.yaml
