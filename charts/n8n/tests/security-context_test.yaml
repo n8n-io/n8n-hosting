@@ -5,6 +5,7 @@ templates:
   - templates/deployment-main.yaml
   - templates/deployment-worker.yaml
   - templates/deployment-webhook-processor.yaml
+  - templates/tests/test-connection.yaml
   - templates/configmap.yaml
   - templates/secrets.yaml
 set:
@@ -402,3 +403,25 @@ tests:
             readOnlyRootFilesystem: true
             privileged: false
             procMount: Default
+
+  - it: gives the test pod the shared pod and container blocks
+    template: templates/tests/test-connection.yaml
+    set:
+      podSecurityContext.shared.runAsUser: null
+      podSecurityContext.main.runAsUser: 2000
+      containerSecurityContext.main.readOnlyRootFilesystem: true
+    asserts:
+      - equal:
+          path: spec.securityContext
+          value:
+            fsGroup: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+      - equal:
+          path: spec.containers[0].securityContext
+          value:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]

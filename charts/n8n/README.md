@@ -575,14 +575,19 @@ See [`examples/node-placement.yaml`](https://github.com/n8n-io/n8n-hosting/blob/
 
 Every n8n pod runs with UID, GID and `fsGroup` 1000, `runAsNonRoot: true` and the `RuntimeDefault` seccomp profile. Set `podSecurityContext.shared: null` to drop these defaults.
 
+On OpenShift, the restricted SCC assigns the UID, GID and `fsGroup` from the namespace's range, and rejects the pinned 1000. Remove the pinned IDs, and enable `homeVolume`. The assigned UID has no home in the image and cannot write to `/home/node`, so n8n exits at startup without it. [openshift.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/examples/openshift.yaml) is a full example.
+
 ```yaml
-# OpenShift: let the restricted SCC assign the UID and GID.
 podSecurityContext:
   shared:
     fsGroup: null
     runAsUser: null
     runAsGroup: null
+homeVolume:
+  enabled: true
 ```
+
+`homeVolume.enabled` mounts an emptyDir at `/home/node` on the main, worker and webhook-processor containers, and sets `N8N_USER_FOLDER` to `/home/node`. Main's data volume still mounts at `/home/node/.n8n`, so `persistence` keeps its data as before. Everything else in the home directory is lost when the pod is deleted or rescheduled. `homeVolume.emptyDir` takes `sizeLimit` and `medium`.
 
 The n8n containers and the task-runner sidecar set `allowPrivilegeEscalation: false` and drop all capabilities. Containers added with `extraContainers` or `extraInitContainers` get none of them. `taskRunner` applies to the task-runner sidecar on both main and worker pods.
 
@@ -594,7 +599,7 @@ containerSecurityContext:
     runAsGroup: 65532
 ```
 
-`readOnlyRootFilesystem` needs writable volumes at the paths n8n writes to, such as `/tmp` and `~/.n8n`. `extraVolumes` and `extraVolumeMounts` add them to the n8n containers. They do not reach the task-runner sidecar, so if you set `readOnlyRootFilesystem` in `shared`, set it to `null` for `taskRunner`.
+`readOnlyRootFilesystem` needs writable volumes at the paths n8n writes to, such as `/tmp` and `~/.n8n`. `homeVolume.enabled` covers the home directory, and `extraVolumes` and `extraVolumeMounts` add the rest to the n8n containers. They do not reach the task-runner sidecar, so if you set `readOnlyRootFilesystem` in `shared`, set it to `null` for `taskRunner`.
 
 ## Task Runners
 

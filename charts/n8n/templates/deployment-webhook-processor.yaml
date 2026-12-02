@@ -126,6 +126,10 @@ spec:
 
           # Volume mounts for external volumes
           volumeMounts:
+            {{- if .Values.homeVolume.enabled }}
+            - name: home
+              mountPath: /home/node
+            {{- end }}
             {{- with .Values.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -136,6 +140,10 @@ spec:
 
       # External volumes
       volumes:
+        {{- if .Values.homeVolume.enabled }}
+        - name: home
+          emptyDir: {{- toYaml .Values.homeVolume.emptyDir | nindent 12 }}
+        {{- end }}
         {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}
         {{- end }}

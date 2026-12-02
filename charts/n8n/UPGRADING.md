@@ -328,7 +328,7 @@ The chart-wide `securityContext` block is retired. `podSecurityContext` and `con
 
 The migration script sets the nulls in `podSecurityContext.<role>` blocks for you, so each pod keeps its 1.x security context. It does this only when your values file also sets a retired key, because a file without one is valid for 2.0 as it stands. Remove the nulls to take the 2.0 defaults.
 
-On OpenShift, the restricted SCC assigns the UID and GID. In 1.x you set `securityContext.enabled: false`, or a `podSecurityContext.<role>` block without the IDs. In 2.0, remove the pinned IDs once for every pod:
+On OpenShift, the restricted SCC assigns the UID and GID. In 1.x you set `securityContext.enabled: false`, or a `podSecurityContext.<role>` block without the IDs. In 2.0, remove the pinned IDs once for every pod, and enable `homeVolume` so n8n can write its home directory under the assigned UID:
 
 ```yaml
 podSecurityContext:
@@ -336,7 +336,11 @@ podSecurityContext:
     fsGroup: null
     runAsUser: null
     runAsGroup: null
+homeVolume:
+  enabled: true
 ```
+
+If you mounted a volume at `/home/node` with `extraVolumes` and `extraVolumeMounts` for the same reason, remove it. The render fails while both are set.
 
 The pods keep `runAsNonRoot: true` and the `RuntimeDefault` seccomp profile. The chart's containers keep `allowPrivilegeEscalation: false` and drop all capabilities. Together these meet the `restricted` Pod Security Standard. Containers you add with `extraContainers` or `extraInitContainers` do not get the container defaults, so set their `securityContext` yourself.
 

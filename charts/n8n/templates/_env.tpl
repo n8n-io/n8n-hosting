@@ -78,6 +78,11 @@ taskRunner. Call with (dict "root" $ "component" <name>).
 {{- with $v.secretRefs.env.N8N_ENCRYPTION_KEY_FILE -}}
 {{- $_ := set $e "N8N_ENCRYPTION_KEY_FILE" (dict "value" . "from" "secretRefs.env.N8N_ENCRYPTION_KEY_FILE") -}}
 {{- end -}}
+{{- /* An assigned UID has no passwd entry, so HOME is / and n8n would look
+for its user folder at /.n8n. */ -}}
+{{- if $v.homeVolume.enabled -}}
+{{- $_ := set $e "N8N_USER_FOLDER" (dict "value" "/home/node" "from" "homeVolume.enabled") -}}
+{{- end -}}
 {{- $_ := set $e "DB_TYPE" (dict "value" $v.database.type "from" "database.type") -}}
 {{- if eq $v.database.type "postgresdb" -}}
 {{- $_ := set $e "DB_POSTGRESDB_DATABASE" (dict "value" $v.database.database "from" "database.database") -}}

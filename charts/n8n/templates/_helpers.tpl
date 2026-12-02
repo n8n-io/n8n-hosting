@@ -571,6 +571,20 @@ runner and n8n drift onto different versions. */ -}}
 {{- end -}}
 {{- end -}}
 
+{{/* --- Home volume --- */}}
+{{- if .Values.homeVolume.enabled -}}
+{{- range $i, $m := .Values.extraVolumeMounts -}}
+{{- if eq (trimSuffix "/" (toString $m.mountPath)) "/home/node" -}}
+{{- $errs = append $errs (printf "extraVolumeMounts[%d] mounts /home/node, where homeVolume.enabled already mounts a writable home. Remove extraVolumeMounts[%d], or set homeVolume.enabled=false." $i $i) -}}
+{{- end -}}
+{{- end -}}
+{{- range $i, $vol := .Values.extraVolumes -}}
+{{- if eq (toString $vol.name) "home" -}}
+{{- $errs = append $errs (printf "extraVolumes[%d] is named home, which homeVolume.enabled uses for its own volume. Rename extraVolumes[%d] and its mount." $i $i) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
 {{/* --- S3 --- */}}
 {{- if .Values.s3.enabled -}}
 {{- if not .Values.s3.bucket.name -}}

@@ -1,0 +1,67 @@
+# Example: OpenShift under the default restricted-v2 SCC, in queue mode with
+# webhook processors.
+#
+# No SCC grants are needed. The SCC assigns each pod a UID, GID and fsGroup
+# from the namespace's range, and runs it with runAsNonRoot and the
+# RuntimeDefault seccomp profile, which the chart already sets.
+#
+# OpenShift turns each Ingress into a Route, which the router serves with the
+# cluster's wildcard certificate.
+#
+# Prerequisites:
+# - External PostgreSQL and Redis services for queue mode.
+# - A Secret named n8n-core-secrets with N8N_ENCRYPTION_KEY and
+#   N8N_RUNNERS_AUTH_TOKEN, and one named n8n-db-secret with the password.
+
+secretRefs:
+  existingSecret: "n8n-core-secrets"
+
+database:
+  host: "postgres.example.internal"
+  passwordSecret:
+    name: "n8n-db-secret"
+    key: "password"
+
+redis:
+  enabled: true
+  host: "redis.example.internal"
+
+webhookProcessor:
+  enabled: true
+
+# The SCC rejects the chart's pinned 1000, because it sits outside the
+# namespace's range. Without these the SCC picks IDs from that range.
+podSecurityContext:
+  shared:
+    fsGroup: null
+    runAsUser: null
+    runAsGroup: null
+
+# The assigned UID has no home in the image and cannot write to /home/node,
+# so n8n exits at startup without this.
+homeVolume:
+  enabled: true
+
+ingress:
+  enabled: true
+  className: "openshift-default"
+  # edge has the router terminate TLS. The router closes a request after 30
+  # seconds by default, so the timeouts leave room for long executions and
+  # the editor's WebSocket.
+  annotations: &route
+    route.openshift.io/termination: "edge"
+    haproxy.router.openshift.io/timeout: "300s"
+    haproxy.router.openshift.io/timeout-tunnel: "1h"
+  hosts:
+    - host: "n8n.apps.example.com"
+      paths:
+        - path: /
+          pathType: Prefix
+  webhook:
+    annotations: *route
+
+# The default egress rules allow all traffic. Rules of your own replace them,
+# so allow DNS on port 5353 as well as 53: OpenShift's DNS pods listen on 5353
+# behind the dns-default Service.
+networkPolicy:
+  enabled: true

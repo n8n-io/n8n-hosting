@@ -15,9 +15,20 @@ spec:
   imagePullSecrets:
     {{- toYaml . | nindent 4 }}
   {{- end }}
+  {{- /* The shared blocks, so the test pod is admitted wherever the n8n pods
+  are, such as a namespace that enforces the restricted Pod Security
+  Standard. */}}
+  {{- with include "n8n.podSecurityContext" (dict "root" $ "role" "shared") }}
+  securityContext:
+    {{- . | nindent 4 }}
+  {{- end }}
   containers:
     - name: wget
       image: busybox:1.36
+      {{- with include "n8n.containerSecurityContext" (dict "root" $ "role" "shared") }}
+      securityContext:
+        {{- . | nindent 8 }}
+      {{- end }}
       command:
         - wget
         - "--spider"
