@@ -393,6 +393,7 @@ TZ n8n early always config.timezone
 N8N_DEPLOYMENT_ARTIFACT n8n early always config.deploymentArtifact
 N8N_PORT n8n late always service.port
 N8N_ENCRYPTION_KEY_FILE n8n late key_file secretRefs.env.N8N_ENCRYPTION_KEY_FILE
+N8N_USER_FOLDER n8n early home_empty_dir homeEmptyDir.enabled
 DB_TYPE n8n early always database.type
 DB_POSTGRESDB_DATABASE n8n early postgres database.database
 DB_POSTGRESDB_HOST n8n early postgres database.host
@@ -475,6 +476,7 @@ chart_condition() {
     always) true ;;
     key_file) dtruthy secretRefs.env.N8N_ENCRYPTION_KEY_FILE ;;
     encryption_key) ! dtruthy secretRefs.env.N8N_ENCRYPTION_KEY_FILE ;;
+    home_empty_dir) dtruthy homeEmptyDir.enabled ;;
     postgres) [[ "$(dval database.type)" == "postgresdb" ]] ;;
     db_schema) chart_condition postgres && dtruthy database.schema ;;
     ssl) chart_condition postgres && dtruthy database.ssl.enabled ;;
