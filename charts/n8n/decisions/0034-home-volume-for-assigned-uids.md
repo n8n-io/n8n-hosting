@@ -1,7 +1,7 @@
 # 0034. A home volume for pods that run under an assigned UID
 
 Date: 2026-12-02
-PR: TBD
+PR: https://github.com/n8n-io/n8n-hosting/pull/316
 
 ## Context
 
