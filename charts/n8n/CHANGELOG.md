@@ -4,6 +4,18 @@ All notable changes to the n8n Helm chart will be documented in this file.
 
 This file is automatically managed by [Release Please](https://github.com/googleapis/release-please).
 
+## [1.22.0](https://github.com/n8n-io/n8n-hosting/compare/v1.21.0...v1.22.0) (2026-12-02)
+
+
+### Features
+
+* **chart:** bump n8n to 2.50.6 ([#313](https://github.com/n8n-io/n8n-hosting/issues/313)) ([d2fa1a1](https://github.com/n8n-io/n8n-hosting/commit/d2fa1a1f5c01963d1d9f54f56a1ce614da985cc0))
+
+
+### Bug Fixes
+
+* **chart:** switch off a component's HPA only when KEDA scales that component ([#310](https://github.com/n8n-io/n8n-hosting/issues/310)) ([1390190](https://github.com/n8n-io/n8n-hosting/commit/1390190cd4b0267969fc69f2a46dfeb70f39a6e0))
+
 ## [1.21.0](https://github.com/n8n-io/n8n-hosting/compare/v1.20.0...v1.21.0) (2026-11-25)
 
 
