@@ -425,3 +425,16 @@ tests:
             allowPrivilegeEscalation: false
             capabilities:
               drop: [ALL]
+
+  - it: runs the test pod on the n8n image, which is non-root without a UID
+    template: templates/tests/test-connection.yaml
+    set:
+      image.digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
+      taskRunners.image.digest: sha256:1111111111111111111111111111111111111111111111111111111111111111
+    asserts:
+      - equal:
+          path: spec.containers[0].image
+          value: docker.n8n.io/n8nio/n8n@sha256:0000000000000000000000000000000000000000000000000000000000000000
+      - equal:
+          path: spec.containers[0].command[0]
+          value: node

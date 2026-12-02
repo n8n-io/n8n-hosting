@@ -534,8 +534,8 @@
         "enabled": { "type": "boolean" },
         "sizeLimit": {
           "type": "string",
-          "pattern": "^$|^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-          "description": "A Kubernetes quantity for the emptyDir, such as 1Gi. Empty leaves it unset."
+          "pattern": "^$|^\\+?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+          "description": "A non-negative Kubernetes quantity for the emptyDir, such as 1Gi. Empty leaves it unset."
         },
         "medium": {
           "type": "string",

@@ -441,12 +441,12 @@ matches the snapshot:
     spec:
       containers:
         - command:
-            - wget
-            - --spider
-            - --timeout=10
-            - http://RELEASE-NAME-n8n-main:5678/healthz
-          image: busybox:1.36
-          name: wget
+            - node
+            - -e
+            - 'fetch("http://RELEASE-NAME-n8n-main:5678/healthz", {signal: AbortSignal.timeout(10000)}) .then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))'
+          image: docker.n8n.io/n8nio/n8n:0.0.0
+          imagePullPolicy: IfNotPresent
+          name: healthz
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:

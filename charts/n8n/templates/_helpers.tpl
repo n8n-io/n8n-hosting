@@ -584,7 +584,7 @@ runner and n8n drift onto different versions. */ -}}
 {{/* --- Home emptyDir --- */}}
 {{- if .Values.homeEmptyDir.enabled -}}
 {{- range $i, $m := .Values.extraVolumeMounts -}}
-{{- if eq (trimSuffix "/" (toString $m.mountPath)) "/home/node" -}}
+{{- if eq (clean (toString $m.mountPath)) "/home/node" -}}
 {{- $errs = append $errs (printf "extraVolumeMounts[%d] mounts /home/node, where homeEmptyDir.enabled already mounts a writable home. Remove extraVolumeMounts[%d], or set homeEmptyDir.enabled=false." $i $i) -}}
 {{- end -}}
 {{- end -}}
