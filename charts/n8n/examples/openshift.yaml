@@ -39,7 +39,7 @@ podSecurityContext:
 
 # The assigned UID has no home in the image and cannot write to /home/node,
 # so n8n exits at startup without this.
-homeVolume:
+homeEmptyDir:
   enabled: true
 
 ingress:

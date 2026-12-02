@@ -323,10 +323,11 @@ persistence:
 # has no home in the image and cannot write to the image's /home/node, so n8n
 # exits at startup. Main's data volume still mounts at /home/node/.n8n. The
 # emptyDir is lost when the pod is deleted or rescheduled.
-homeVolume:
+homeEmptyDir:
   enabled: false
-  # Passed to the emptyDir as is, e.g. {sizeLimit: 1Gi} or {medium: Memory}.
-  emptyDir: {}
+  # Passed to the emptyDir. Empty leaves each unset.
+  sizeLimit: ""   # e.g. 1Gi
+  medium: ""      # "" for the node's disk, or Memory
 
 # ----- Additional Kubernetes resources -----
 # Arbitrary Kubernetes objects rendered as part of this Helm release.
@@ -482,7 +483,7 @@ nodePlacement: {}
 # The role wins over shared. Set a field to null to remove it. Set shared to
 # null to drop every default.
 # Example for OpenShift, where the restricted SCC assigns the UID and GID.
-# Enable homeVolume too. examples/openshift.yaml has the full set.
+# Enable homeEmptyDir too. examples/openshift.yaml has the full set.
 #   podSecurityContext:
 #     shared:
 #       fsGroup: null

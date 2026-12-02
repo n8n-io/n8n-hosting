@@ -527,23 +527,20 @@
       "required": ["enabled"],
       "additionalProperties": false
     },
-    "homeVolume": {
+    "homeEmptyDir": {
       "type": "object",
       "description": "An emptyDir at /home/node on the main, worker and webhook-processor containers, with N8N_USER_FOLDER set to /home/node. For pods that run under a UID the cluster assigns.",
       "properties": {
         "enabled": { "type": "boolean" },
-        "emptyDir": {
-          "type": "object",
-          "description": "The emptyDir volume source.",
-          "properties": {
-            "medium": { "type": "string", "enum": ["", "Memory"] },
-            "sizeLimit": {
-              "type": "string",
-              "pattern": "^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
-              "description": "A Kubernetes quantity, such as 1Gi or 500Mi."
-            }
-          },
-          "additionalProperties": false
+        "sizeLimit": {
+          "type": "string",
+          "pattern": "^$|^(\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+          "description": "A Kubernetes quantity for the emptyDir, such as 1Gi. Empty leaves it unset."
+        },
+        "medium": {
+          "type": "string",
+          "enum": ["", "Memory"],
+          "description": "The emptyDir medium. Empty uses the node's disk."
         }
       },
       "required": ["enabled"],
