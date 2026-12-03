@@ -6,17 +6,12 @@
 #   - KEDA installed in the cluster: helm install keda kedacore/keda --namespace keda-system --create-namespace
 #   - External PostgreSQL and Redis (queue mode)
 #
-# When keda.enabled is true, the built-in worker/webhook HPAs are automatically disabled.
+# KEDA replaces the built-in HPA for each component it scales. Here that is workers only.
 
 queueMode:
   enabled: true
   workerReplicaCount: 2
   workerConcurrency: 10
-
-# Disable built-in HPA (KEDA takes over scaling)
-hpa:
-  worker:
-    enabled: false
 
 # KEDA autoscaling configuration
 keda:
@@ -30,6 +25,17 @@ keda:
     cooldownPeriod: 300        # Wait time before scaling down (seconds)
     minReplicaCount: 2
     maxReplicaCount: 20
+    # Remove at most one worker a minute, once the queue has stayed short for
+    # 5 minutes, so a burst ending does not drop most workers at once
+    advanced:
+      horizontalPodAutoscalerConfig:
+        behavior:
+          scaleDown:
+            stabilizationWindowSeconds: 300
+            policies:
+              - type: Pods
+                value: 1
+                periodSeconds: 60
     triggers:
       - type: redis
         metadata:

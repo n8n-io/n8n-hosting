@@ -166,11 +166,11 @@ Workers consume jobs from Redis and do not receive inbound HTTP traffic, so the 
 
 Scale execution throughput with `queueMode.workerReplicaCount` and `queueMode.workerConcurrency`. The built-in HPA can scale main, worker, and webhook processor deployments from CPU and optional memory utilization.
 
-For queue-based scaling, enable `keda.enabled=true` and configure Redis triggers for workers. KEDA creates `ScaledObject` resources for workers, and optionally webhook processors, instead of the built-in worker/webhook HPAs.
+For queue-based scaling, enable `keda.enabled=true` and configure Redis triggers for workers. KEDA creates `ScaledObject` resources for workers, and optionally webhook processors. A component KEDA scales gets no built-in HPA. A component it does not scale keeps its `hpa.<component>` settings, so KEDA can scale workers on queue depth while the built-in HPA scales webhook processors on CPU.
 
-Once something will actually scale a worker or webhook-processor Deployment, the chart stops setting that Deployment's `replicas` and leaves the count to the HPA or the `ScaledObject`. That means KEDA with triggers configured for the component, or the built-in HPA with `keda.enabled` off, since `keda.enabled` replaces the worker and webhook HPAs. Kubernetes defaults the field to 1 on first create and the autoscaler takes over from there, so later upgrades neither reset the count nor show as drift on a GitOps sync.
+Once something will actually scale a worker or webhook-processor Deployment, the chart stops setting that Deployment's `replicas` and leaves the count to the HPA or the `ScaledObject`. That means KEDA with triggers configured for the component, or the built-in HPA for a component KEDA does not scale. Where both are set for one component, KEDA scales it and the chart renders no HPA for it. Kubernetes defaults the field to 1 on first create and the autoscaler takes over from there, so later upgrades neither reset the count nor show as drift on a GitOps sync.
 
-On the first upgrade from a chart version that set `replicas`, Helm removes the field it used to manage, so an autoscaled Deployment drops to 1 replica once before the autoscaler scales it back up.
+On the first upgrade from a chart version that set `replicas`, Helm removes the field it used to manage, so an autoscaled Deployment drops to 1 replica once before the autoscaler scales it back up. The same happens when an upgrade adds an HPA for a component KEDA does not scale, because the new HPA takes over `replicas`.
 
 `queueMode.workerReplicaCount` and `webhookProcessor.replicaCount` still size the Deployments where nothing else will, and `queueMode.workerReplicaCount: 0` still removes the worker Deployment altogether.
 
@@ -211,9 +211,11 @@ To use the namespace's default ServiceAccount, set `name: ""`. If you set `creat
 | `keda.enabled` | KEDA queue-based autoscaling | `false` |
 | `keda.worker.pause` | Pause worker autoscaling, freezing workers at their current replica count | `false` |
 | `keda.worker.pausedReplicaCount` | Optional replica count to hold whilst paused; only applied when `pause=true` | `null` |
+| `keda.worker.advanced` | KEDA `spec.advanced` for workers, such as `horizontalPodAutoscalerConfig.behavior` to limit the scaling rate | `{}` |
 | `keda.webhookProcessor.enabled` | KEDA autoscaling for webhook processor pods | `false` |
 | `keda.webhookProcessor.pause` | Pause webhook processor autoscaling, freezing them at their current replica count | `false` |
 | `keda.webhookProcessor.pausedReplicaCount` | Optional replica count to hold whilst paused; only applied when `pause=true` | `null` |
+| `keda.webhookProcessor.advanced` | KEDA `spec.advanced` for webhook processors | `{}` |
 | `networkPolicy.enabled` | Network policies | `false` |
 | `extraObjects` | Additional Kubernetes objects rendered with the release | `[]` |
 | `extraVolumes` / `extraVolumeMounts` | Volumes and n8n-container mounts shared by main, worker, and webhook-processor pods | `[]` / `[]` |
@@ -384,7 +386,7 @@ See [task-runners.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n
 
 The built-in HPA scales workers based on CPU utilization. For queue-based workloads, [KEDA](https://keda.sh) can scale workers based on Redis queue length, which is more responsive to actual demand.
 
-When `keda.enabled` is true, the chart creates KEDA `ScaledObject` resources instead of built-in HPAs for workers (and optionally webhook processors). KEDA must be installed in the cluster.
+When `keda.enabled` is true, the chart creates a KEDA `ScaledObject` for each component KEDA scales: workers with at least one trigger in `keda.worker.triggers`, and webhook processors with `keda.webhookProcessor.enabled` and at least one trigger. Each `ScaledObject` replaces the built-in HPA for its component. KEDA must be installed in the cluster.
 
 ```bash
 # Install KEDA
@@ -432,6 +434,31 @@ Webhook processors only autoscale in queue mode, with `keda.enabled`, `webhookPr
 Either component merges these annotations with anything you set in `commonAnnotations`. The chart-managed keys win on a collision, so you cannot end up with the same annotation twice.
 
 The `listName` is the Bull waiting-list key, `<prefix>:jobs:wait`, where the prefix defaults to `bull`. If you set `redis.prefix`, update `listName` to match (e.g. `myprefix:jobs:wait`), otherwise the scaler polls a key n8n never writes to and queue-depth autoscaling won't fire.
+
+### Limiting the scaling rate
+
+KEDA hands scaling between 1 and `maxReplicaCount` to an HPA, and the HPA's default can jump straight to the target count, for example from 3 workers to 20 or back. Set `keda.worker.advanced.horizontalPodAutoscalerConfig.behavior` to cap how many pods it adds or removes in each period. `keda.webhookProcessor.advanced` does the same for webhook processors.
+
+```yaml
+keda:
+  worker:
+    advanced:
+      horizontalPodAutoscalerConfig:
+        behavior:
+          scaleUp:
+            policies:
+              - type: Pods
+                value: 2
+                periodSeconds: 60
+          scaleDown:
+            stabilizationWindowSeconds: 300
+            policies:
+              - type: Pods
+                value: 1
+                periodSeconds: 60
+```
+
+`behavior` does not apply to scaling between 0 and 1. KEDA handles that step itself, with the trigger's activation threshold on the way up and `cooldownPeriod` on the way down. The chart renders `advanced` as written into the ScaledObject's `spec.advanced`, so any field KEDA supports there works, such as `restoreToOriginalReplicaCount`.
 
 See [keda-autoscaling.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/examples/keda-autoscaling.yaml) for a complete example.
 
