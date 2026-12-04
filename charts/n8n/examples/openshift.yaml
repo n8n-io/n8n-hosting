@@ -10,9 +10,10 @@
 #
 # Prerequisites:
 # - External PostgreSQL and Redis services for queue mode.
-#   If you run them in the cluster, give each a writable data volume (a PVC or
-#   an emptyDir): the assigned UID cannot write to an image's own data
-#   directory. Redis then fails minutes after starting, with MISCONF.
+#   If you run them in the cluster, give each a writable data volume. Use a PVC
+#   for PostgreSQL and for any Redis you care about: an emptyDir is lost when
+#   the pod is rescheduled. The assigned UID cannot write to an image's own
+#   data directory, and Redis then fails minutes after starting, with MISCONF.
 # - A Secret named n8n-core-secrets with N8N_ENCRYPTION_KEY and
 #   N8N_RUNNERS_AUTH_TOKEN, and one named n8n-db-secret with the password.
 
