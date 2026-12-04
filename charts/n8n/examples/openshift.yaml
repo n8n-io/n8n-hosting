@@ -60,8 +60,6 @@ ingress:
   webhook:
     annotations: *route
 
-# The default egress rules allow all traffic. Rules of your own replace them,
-# so allow DNS on port 5353 as well as 53: OpenShift's DNS pods listen on 5353
-# behind the dns-default Service.
-networkPolicy:
-  enabled: true
+# OpenShift does not need networkPolicy. If you enable it with egress rules of
+# your own, allow DNS on port 5353 as well as 53: OpenShift's DNS pods listen
+# on 5353 behind the dns-default Service.

@@ -587,7 +587,9 @@ homeEmptyDir:
   enabled: true
 ```
 
-`homeEmptyDir.enabled` mounts an emptyDir at `/home/node` on the main, worker and webhook-processor containers, and sets `N8N_USER_FOLDER` to `/home/node`. Main's data volume still mounts at `/home/node/.n8n`, so `persistence` keeps its data as before. Everything else in the home directory is lost when the pod is deleted or rescheduled. `homeEmptyDir.sizeLimit` and `homeEmptyDir.medium` set the emptyDir's size limit and medium.
+`homeEmptyDir.enabled` mounts an emptyDir at `/home/node` on the main, worker and webhook-processor containers, and sets `N8N_USER_FOLDER` to `/home/node` and npm's cache to `/home/node/.npm`. Main's data volume still mounts at `/home/node/.n8n`, so `persistence` keeps its data as before. Everything else in the home directory is lost when the pod is deleted or rescheduled. `homeEmptyDir.sizeLimit` and `homeEmptyDir.medium` set the emptyDir's size limit and medium.
+
+Community nodes install into `/home/node/.n8n/nodes`, so a replaced pod loses them unless they sit on main's persistent volume. Set `N8N_REINSTALL_MISSING_PACKAGES: "true"` in `env.shared` to have each pod reinstall them at startup.
 
 The n8n containers and the task-runner sidecar set `allowPrivilegeEscalation: false` and drop all capabilities. Containers added with `extraContainers` or `extraInitContainers` get none of them. `taskRunner` applies to the task-runner sidecar on both main and worker pods.
 

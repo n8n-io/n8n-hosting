@@ -340,7 +340,7 @@ homeEmptyDir:
   enabled: true
 ```
 
-If you mounted a volume at `/home/node` with `extraVolumes` and `extraVolumeMounts` for the same reason, remove it. With `homeEmptyDir` enabled, the render fails on an `extraVolumeMounts` entry at `/home/node`, and on an `extraVolumes` entry named `home`.
+If you mounted a volume at `/home/node` with `extraVolumes` and `extraVolumeMounts` for the same reason, remove it, and remove `N8N_USER_FOLDER` from `env.shared`. The chart now sets that variable, so the render fails while `env` sets it too. With `homeEmptyDir` enabled, the render fails on an `extraVolumeMounts` entry at `/home/node`, and on an `extraVolumes` entry named `home`.
 
 The pods keep `runAsNonRoot: true` and the `RuntimeDefault` seccomp profile. The chart's containers keep `allowPrivilegeEscalation: false` and drop all capabilities. Together these meet the `restricted` Pod Security Standard. Containers you add with `extraContainers` or `extraInitContainers` do not get the container defaults, so set their `securityContext` yourself.
 
