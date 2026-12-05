@@ -935,6 +935,12 @@ redis:
   port: 6379
   # Redis authentication
   username: ""                                     # <-- Redis username (Redis 6+)
+  # Password from a Secret you manage. Set both name and key, for example:
+  #   passwordSecret:
+  #     name: n8n-redis
+  #     key: password
+  # While either one is missing, or the value is null, the chart sends no
+  # password, and a Redis or Valkey that requires one answers NOAUTH.
   passwordSecret: null
   # Advanced Redis settings
   database: 0                                      # <-- Redis database number
