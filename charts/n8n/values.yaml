@@ -316,6 +316,19 @@ persistence:
   # not create that PVC. Annotate your own claim directly instead.
   annotations: {}
 
+# ----- Home directory -----
+# An emptyDir at /home/node on the main, worker and webhook-processor
+# containers, with N8N_USER_FOLDER set to /home/node and npm's cache at
+# /home/node/.npm. Enable it where pods run under a UID the cluster assigns,
+# such as OpenShift's restricted SCC. That UID gets HOME=/ and cannot write to
+# the image's /home/node, so n8n exits at startup. Main's data volume still mounts at /home/node/.n8n. The
+# emptyDir is lost when the pod is deleted or rescheduled.
+homeEmptyDir:
+  enabled: false
+  # Passed to the emptyDir. Empty leaves each unset.
+  sizeLimit: ""   # e.g. 1Gi
+  medium: ""      # "" for the node's disk, or Memory
+
 # ----- Additional Kubernetes resources -----
 # Arbitrary Kubernetes objects rendered as part of this Helm release.
 # Each entry is a map or a YAML string, and is passed through Helm tpl, so it
@@ -469,7 +482,8 @@ nodePlacement: {}
 # merges over it field by field, so set only the fields you want to change.
 # The role wins over shared. Set a field to null to remove it. Set shared to
 # null to drop every default.
-# Example for OpenShift, where the restricted SCC assigns the UID and GID:
+# Example for OpenShift, where the restricted SCC assigns the UID and GID.
+# Enable homeEmptyDir too. examples/openshift.yaml has the full set.
 #   podSecurityContext:
 #     shared:
 #       fsGroup: null

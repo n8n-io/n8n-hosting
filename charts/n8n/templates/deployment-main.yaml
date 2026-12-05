@@ -127,6 +127,10 @@ spec:
 
           # Persist n8n home for SQLite DB and files
           volumeMounts:
+            {{- if .Values.homeEmptyDir.enabled }}
+            - name: home
+              mountPath: /home/node
+            {{- end }}
             - name: data
               mountPath: /home/node/.n8n
             {{- with .Values.extraVolumeMounts }}
@@ -151,6 +155,10 @@ spec:
         {{- else }}
         - name: data
           emptyDir: {}
+        {{- end }}
+        {{- if .Values.homeEmptyDir.enabled }}
+        - name: home
+          emptyDir: {{- include "n8n.homeEmptyDirSource" . | nindent 12 }}
         {{- end }}
         {{- if and (include "n8n.mainTaskRunnersEnabled" .) .Values.taskRunners.customConfig.enabled }}
         - name: task-runner-config

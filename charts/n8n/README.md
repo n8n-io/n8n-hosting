@@ -575,14 +575,23 @@ See [`examples/node-placement.yaml`](https://github.com/n8n-io/n8n-hosting/blob/
 
 Every n8n pod runs with UID, GID and `fsGroup` 1000, `runAsNonRoot: true` and the `RuntimeDefault` seccomp profile. Set `podSecurityContext.shared: null` to drop these defaults.
 
+On OpenShift, the restricted SCC assigns the UID, GID and `fsGroup` from the namespace's range, and rejects the pinned 1000. Remove the pinned IDs, and enable `homeEmptyDir`. The assigned UID has no home in the image and cannot write to `/home/node`, so n8n exits at startup without it. [openshift.yaml](https://github.com/n8n-io/n8n-hosting/blob/main/charts/n8n/examples/openshift.yaml) is a full example.
+
 ```yaml
-# OpenShift: let the restricted SCC assign the UID and GID.
 podSecurityContext:
   shared:
     fsGroup: null
     runAsUser: null
     runAsGroup: null
+homeEmptyDir:
+  enabled: true
 ```
+
+`homeEmptyDir.enabled` mounts an emptyDir at `/home/node` on the main, worker and webhook-processor containers, and sets `N8N_USER_FOLDER` to `/home/node` and npm's cache to `/home/node/.npm`. Main's data volume still mounts at `/home/node/.n8n`, so `persistence` keeps its data as before. Everything else in the home directory is lost when the pod is deleted or rescheduled. `homeEmptyDir.sizeLimit` and `homeEmptyDir.medium` set the emptyDir's size limit and medium.
+
+Community nodes install into `/home/node/.n8n/nodes`, so a replaced pod loses them unless they sit on main's persistent volume. Set `N8N_REINSTALL_MISSING_PACKAGES: "true"` in `env.shared` to have each pod reinstall them at startup.
+
+If you run PostgreSQL or Redis in the cluster beside n8n, they get an assigned UID too. A container image's own data directory is usually owned by a fixed UID, so the process cannot write to it. Give each a PVC for its data directory, which the assigned `fsGroup` makes writable. An `emptyDir` is writable the same way but ephemeral: its contents are lost when the pod is deleted or rescheduled, so use it only for a disposable test instance, as this repo's CI fixture does, and never for PostgreSQL. Redis is the case that fails late: it starts and takes writes, and the first snapshot to `/data` fails minutes later. Redis then answers every write with `MISCONF ... unable to persist to disk`, and n8n pods that start afterwards crash. Do not turn persistence off to avoid it if Redis holds your queue.
 
 The n8n containers and the task-runner sidecar set `allowPrivilegeEscalation: false` and drop all capabilities. Containers added with `extraContainers` or `extraInitContainers` get none of them. `taskRunner` applies to the task-runner sidecar on both main and worker pods.
 
@@ -594,7 +603,7 @@ containerSecurityContext:
     runAsGroup: 65532
 ```
 
-`readOnlyRootFilesystem` needs writable volumes at the paths n8n writes to, such as `/tmp` and `~/.n8n`. `extraVolumes` and `extraVolumeMounts` add them to the n8n containers. They do not reach the task-runner sidecar, so if you set `readOnlyRootFilesystem` in `shared`, set it to `null` for `taskRunner`.
+`readOnlyRootFilesystem` needs writable volumes at the paths n8n writes to, such as `/tmp` and `~/.n8n`. `homeEmptyDir.enabled` covers the home directory, and `extraVolumes` and `extraVolumeMounts` add the rest to the n8n containers. They do not reach the task-runner sidecar, so if you set `readOnlyRootFilesystem` in `shared`, set it to `null` for `taskRunner`.
 
 ## Task Runners
 

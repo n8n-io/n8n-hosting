@@ -1,0 +1,199 @@
+# homeEmptyDir gives the n8n containers a writable /home/node and points n8n's
+# user folder at it, for pods that run under a UID the cluster assigns.
+suite: 'homeEmptyDir'
+templates:
+  - templates/deployment-main.yaml
+  - templates/deployment-worker.yaml
+  - templates/deployment-webhook-processor.yaml
+  - templates/configmap.yaml
+  - templates/secrets.yaml
+set:
+  secretRefs.existingSecret: n8n-core-secrets
+  database.type: postgresdb
+  database.host: postgres.example.com
+  queueMode.enabled: true
+  redis.host: redis.example.com
+  webhookProcessor.enabled: true
+tests:
+  - it: renders no home emptyDir by default
+    template: templates/deployment-main.yaml
+    asserts:
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: home
+          any: true
+      - notExists:
+          path: data.N8N_USER_FOLDER
+        template: templates/configmap.yaml
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-n8n
+      - notExists:
+          path: data.npm_config_cache
+        template: templates/configmap.yaml
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-n8n
+
+  - it: mounts the home emptyDir under main's data volume
+    template: templates/deployment-main.yaml
+    set:
+      homeEmptyDir.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: home
+              mountPath: /home/node
+            - name: data
+              mountPath: /home/node/.n8n
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: home
+            emptyDir: {}
+
+  - it: mounts the home emptyDir on the worker, and not on the task-runner sidecar
+    template: templates/deployment-worker.yaml
+    set:
+      homeEmptyDir.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: home
+              mountPath: /home/node
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: task-runner
+      - notExists:
+          path: spec.template.spec.containers[1].volumeMounts
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: home
+            emptyDir: {}
+
+  - it: mounts the home emptyDir on the webhook processor
+    template: templates/deployment-webhook-processor.yaml
+    set:
+      homeEmptyDir.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].volumeMounts
+          value:
+            - name: home
+              mountPath: /home/node
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: home
+            emptyDir: {}
+
+  - it: passes sizeLimit and medium to the emptyDir
+    template: templates/deployment-worker.yaml
+    set:
+      homeEmptyDir.enabled: true
+      homeEmptyDir.sizeLimit: 1Gi
+      homeEmptyDir.medium: Memory
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: home
+            emptyDir:
+              sizeLimit: 1Gi
+              medium: Memory
+
+  - it: sets N8N_USER_FOLDER and npm's cache for every n8n process
+    template: templates/configmap.yaml
+    set:
+      homeEmptyDir.enabled: true
+    asserts:
+      - equal:
+          path: data.N8N_USER_FOLDER
+          value: /home/node
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-n8n
+      - equal:
+          path: data.npm_config_cache
+          value: /home/node/.npm
+        documentSelector:
+          path: metadata.name
+          value: RELEASE-NAME-n8n
+
+  - it: keeps the user's extra volumes next to the home emptyDir
+    template: templates/deployment-main.yaml
+    set:
+      homeEmptyDir.enabled: true
+      extraVolumes:
+        - name: certs
+          secret:
+            secretName: certs
+      extraVolumeMounts:
+        - name: certs
+          mountPath: /home/node/certs
+    asserts:
+      - notFailedTemplate: {}
+      - contains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: certs
+            mountPath: /home/node/certs
+
+  - it: rejects an extra volume mounted at /home/node
+    template: templates/deployment-main.yaml
+    set:
+      homeEmptyDir.enabled: true
+      extraVolumes:
+        - name: n8n-home
+          emptyDir: {}
+      extraVolumeMounts:
+        - name: n8n-home
+          mountPath: /home/node//.
+    asserts:
+      - failedTemplate:
+          errorMessage: 'extraVolumeMounts[0] mounts /home/node, where homeEmptyDir.enabled already mounts a writable home. Remove extraVolumeMounts[0], or set homeEmptyDir.enabled=false.'
+
+  - it: rejects an extra volume named home
+    template: templates/deployment-main.yaml
+    set:
+      homeEmptyDir.enabled: true
+      extraVolumes:
+        - name: home
+          emptyDir: {}
+    asserts:
+      - failedTemplate:
+          errorMessage: 'extraVolumes[0] is named home, which homeEmptyDir.enabled uses for its own volume. Rename extraVolumes[0] and its mount.'
+
+  - it: accepts an extra volume at /home/node when homeEmptyDir is off
+    template: templates/deployment-main.yaml
+    set:
+      extraVolumes:
+        - name: home
+          emptyDir: {}
+      extraVolumeMounts:
+        - name: home
+          mountPath: /home/node
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: rejects a medium the emptyDir does not accept
+    template: templates/deployment-main.yaml
+    set:
+      homeEmptyDir.enabled: true
+      homeEmptyDir.medium: Disk
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/homeEmptyDir/medium'"
+
+  - it: rejects a negative sizeLimit
+    template: templates/deployment-main.yaml
+    set:
+      homeEmptyDir.enabled: true
+      homeEmptyDir.sizeLimit: -1Gi
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/homeEmptyDir/sizeLimit'"

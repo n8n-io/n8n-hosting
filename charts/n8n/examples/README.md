@@ -23,6 +23,9 @@ This directory contains common configuration examples for different deployment s
 - **[gateway-httproute.yaml](./gateway-httproute.yaml)** - Gateway API HTTPRoute with webhook processor routing
 - **[gateway-webhook-host.yaml](./gateway-webhook-host.yaml)** - Editor on an internal Gateway, webhooks on a public host
 
+### Community Examples (OpenShift)
+- **[openshift.yaml](./openshift.yaml)** - Queue mode under the default `restricted-v2` SCC, with a writable home and Ingress turned into Routes
+
 ### Community Examples (Node Placement)
 - **[node-placement.yaml](./node-placement.yaml)** - Pin `main` and webhook-processor to a stable node pool; run workers on an autoscaling pool
 

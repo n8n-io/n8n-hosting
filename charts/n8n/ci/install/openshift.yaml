@@ -1,0 +1,19 @@
+# Overlay for installing examples/openshift.yaml on kind. It replaces the
+# placeholders with the fixtures in ../fixtures/ and scales the example down
+# to fit a hosted runner. kind has no SCC to assign IDs, so the overlay sets
+# them the way restricted-v2 does: a UID and fsGroup from an OpenShift-style
+# range, no GID, and no entry in the image's /etc/passwd.
+# openshift.pre.sh makes the namespace enforce the restricted Pod Security
+# Standard. The Ingress has no controller on kind and is not exercised.
+queueMode:
+  workerReplicaCount: 1
+webhookProcessor:
+  replicaCount: 1
+database:
+  host: postgres
+redis:
+  host: redis
+podSecurityContext:
+  shared:
+    runAsUser: 1000830000
+    fsGroup: 1000830000

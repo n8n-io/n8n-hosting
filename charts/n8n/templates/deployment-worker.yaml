@@ -130,6 +130,10 @@ spec:
 
           # Volume mounts for external volumes
           volumeMounts:
+            {{- if .Values.homeEmptyDir.enabled }}
+            - name: home
+              mountPath: /home/node
+            {{- end }}
             {{- with .Values.extraVolumeMounts }}
             {{- toYaml . | nindent 12 }}
             {{- end }}
@@ -149,6 +153,10 @@ spec:
         - name: task-runner-config
           configMap:
             name: {{ .Values.taskRunners.customConfig.configMapName }}
+        {{- end }}
+        {{- if .Values.homeEmptyDir.enabled }}
+        - name: home
+          emptyDir: {{- include "n8n.homeEmptyDirSource" . | nindent 12 }}
         {{- end }}
         {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}

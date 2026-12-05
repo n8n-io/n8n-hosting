@@ -1,5 +1,9 @@
 # Throwaway Redis for the kind install test. Not a recommendation for running
-# Redis in production.
+# Redis in production. The emptyDir at /data is deliberate: the image's own
+# /data is owned by uid 999 and mode 0755, so under an assigned UID (OpenShift's
+# restricted-v2) the first RDB snapshot fails and Redis then rejects every
+# write with MISCONF, which crash-loops n8n. An emptyDir is writable through
+# the fsGroup the SCC assigns, and keeps snapshots on.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -19,12 +23,18 @@ spec:
       containers:
         - name: redis
           image: redis:8.10.2-alpine
+          volumeMounts:
+            - name: data
+              mountPath: /data
           ports:
             - containerPort: 6379
           readinessProbe:
             exec:
               command: ["redis-cli", "ping"]
             periodSeconds: 2
+      volumes:
+        - name: data
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service

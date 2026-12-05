@@ -121,6 +121,16 @@ taskRunner). taskRunner is the task-runner sidecar on main and worker pods.
 {{- end -}}
 
 {{/*
+The emptyDir source for homeEmptyDir, with only the fields that are set.
+*/}}
+{{- define "n8n.homeEmptyDirSource" -}}
+{{- $src := dict -}}
+{{- with .Values.homeEmptyDir.sizeLimit }}{{ $_ := set $src "sizeLimit" . }}{{ end -}}
+{{- with .Values.homeEmptyDir.medium }}{{ $_ := set $src "medium" . }}{{ end -}}
+{{- toYaml $src -}}
+{{- end -}}
+
+{{/*
 Selector labels
 */}}
 {{- define "n8n.selectorLabels" -}}
@@ -568,6 +578,20 @@ runner and n8n drift onto different versions. */ -}}
 {{- with $pvcKeys -}}
 {{- $one := eq (len .) 1 -}}
 {{- $errs = append $errs (printf "%s %s no effect with persistence.existingClaim, because the chart does not create that PVC. Remove %s, or remove persistence.existingClaim to use the chart's PVC." (join " and " .) (ternary "has" "have" $one) (ternary "it" "them" $one)) -}}
+{{- end -}}
+{{- end -}}
+
+{{/* --- Home emptyDir --- */}}
+{{- if .Values.homeEmptyDir.enabled -}}
+{{- range $i, $m := .Values.extraVolumeMounts -}}
+{{- if eq (clean (toString $m.mountPath)) "/home/node" -}}
+{{- $errs = append $errs (printf "extraVolumeMounts[%d] mounts /home/node, where homeEmptyDir.enabled already mounts a writable home. Remove extraVolumeMounts[%d], or set homeEmptyDir.enabled=false." $i $i) -}}
+{{- end -}}
+{{- end -}}
+{{- range $i, $vol := .Values.extraVolumes -}}
+{{- if eq (toString $vol.name) "home" -}}
+{{- $errs = append $errs (printf "extraVolumes[%d] is named home, which homeEmptyDir.enabled uses for its own volume. Rename extraVolumes[%d] and its mount." $i $i) -}}
+{{- end -}}
 {{- end -}}
 {{- end -}}
 
