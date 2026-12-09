@@ -4,6 +4,25 @@ All notable changes to the n8n Helm chart will be documented in this file.
 
 This file is automatically managed by [Release Please](https://github.com/googleapis/release-please).
 
+## [2.1.0](https://github.com/n8n-io/n8n-hosting/compare/v2.0.0...v2.1.0) (2026-12-09)
+
+
+### Features
+
+* **chart:** add a homeEmptyDir option and an OpenShift example ([#316](https://github.com/n8n-io/n8n-hosting/issues/316)) ([0795961](https://github.com/n8n-io/n8n-hosting/commit/07959613a8cc6d8e91ea4cbe7c791ea71b5041eb))
+* **chart:** bump n8n to 3.5.5 ([#324](https://github.com/n8n-io/n8n-hosting/issues/324)) ([fc0b094](https://github.com/n8n-io/n8n-hosting/commit/fc0b09455883f663ce736ef3ff4eec76a0c203bb))
+
+
+### Bug Fixes
+
+* **chart:** bump n8n to 3.4.2 ([#312](https://github.com/n8n-io/n8n-hosting/issues/312)) ([8f3103d](https://github.com/n8n-io/n8n-hosting/commit/8f3103d938b021d0ca8fe9a32de15919b8494e0b))
+
+
+### Documentation
+
+* **chart:** clarify Code node timeout row for task-runner sidecar ([#323](https://github.com/n8n-io/n8n-hosting/issues/323)) ([644620c](https://github.com/n8n-io/n8n-hosting/commit/644620c597d0ac97290eb76cf964f09d922b68b8))
+* **chart:** say that redis.passwordSecret needs both name and key ([#321](https://github.com/n8n-io/n8n-hosting/issues/321)) ([0bfd3a4](https://github.com/n8n-io/n8n-hosting/commit/0bfd3a494fb7cb19b3e24d4a5cf6580b862335f1))
+
 ## [2.0.0](https://github.com/n8n-io/n8n-hosting/compare/v1.16.0...v2.0.0) (2026-12-01)
 
 Chart 2.0.0 brings n8n 3.0 to Kubernetes, and makes n8n safer to run and simpler to configure. Environment variables now go in one map per component, and the chart catches mistakes in your values before anything is deployed, naming the fix for each one. Upgrading from 1.x comes with a script that migrates your values file for you.
