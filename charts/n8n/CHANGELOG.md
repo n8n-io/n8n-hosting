@@ -4,6 +4,14 @@ All notable changes to the n8n Helm chart will be documented in this file.
 
 This file is automatically managed by [Release Please](https://github.com/googleapis/release-please).
 
+## [1.22.1](https://github.com/n8n-io/n8n-hosting/compare/v1.22.0...v1.22.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **chart:** allow OpenShift DNS through the network policy ([#298](https://github.com/n8n-io/n8n-hosting/issues/298)) ([0142141](https://github.com/n8n-io/n8n-hosting/commit/01421417b88ea482a537efb40026c22f446d13ef))
+* **chart:** bump n8n to 2.50.8 ([#325](https://github.com/n8n-io/n8n-hosting/issues/325)) ([670cdc0](https://github.com/n8n-io/n8n-hosting/commit/670cdc024f7d776c45adf02b1ee06e9b4365470b))
+
 ## [1.22.0](https://github.com/n8n-io/n8n-hosting/compare/v1.21.0...v1.22.0) (2026-12-02)
 
 
