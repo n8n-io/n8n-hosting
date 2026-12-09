@@ -401,7 +401,8 @@ The chart does not set these, so n8n's new defaults apply as soon as the chart r
 
 | What changes in n8n 3.0 | To keep the n8n 2.x behaviour, set |
 |---|---|
-| A JavaScript Code node task times out after 60 seconds, down from 300. | `N8N_RUNNERS_TASK_TIMEOUT: 300` in both `env.shared` and `env.taskRunner`. n8n and the runner each apply the limit. Python tasks, which stopped at 60 seconds in n8n 2.x, then also get 300. |
+| A JavaScript Code node task times out after 60 seconds, down from 300, in internal runner mode or setups without the launcher. | `N8N_RUNNERS_TASK_TIMEOUT: 300` in both `env.shared` and `env.taskRunner`. n8n and the runner each apply the limit. Python tasks, which stopped at 60 seconds in n8n 2.x, then also get 300. |
+| With the task-runner sidecar, nothing changes: the launcher in the runners image already set `N8N_RUNNERS_TASK_TIMEOUT` to 60 in n8n 2.x. | Nothing. To allow longer tasks, set `N8N_RUNNERS_TASK_TIMEOUT: 300` in both `env.shared` and `env.taskRunner`. |
 | The Compression node stops at 256 MiB of decompressed data, down from 2 GiB. | `N8N_COMPRESSION_NODE_MAX_DECOMPRESSED_SIZE_BYTES: 2147483648` in `env.shared` |
 | The Compression node stops at 1,000 entries in an archive, down from 5,000. | `N8N_COMPRESSION_NODE_MAX_ZIP_ENTRIES: 5000` in `env.shared` |
 | n8n does not install or load community packages that n8n has not verified. Unverified packages you already installed stop loading. | `N8N_UNVERIFIED_PACKAGES_ENABLED: true` in `env.shared` |
