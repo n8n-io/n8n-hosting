@@ -55,7 +55,7 @@ spec:
               value: http
             - name: N8N_PORT
               value: "5678"
-          image: n8nio/n8n:3.4.2
+          image: n8nio/n8n:3.5.5
           name: n8n
           ports:
             - containerPort: 5678
