@@ -934,7 +934,9 @@ redis:
   host: "your-redis-hostname"                      # <-- Change to your actual Redis host
   port: 6379
   # Redis authentication
-  username: ""                                     # <-- Redis username (Redis 6+)
+  # The username is optional. Leave it empty unless your server uses named
+  # ACL users (Redis 6+). A password alone signs in as the default user.
+  username: ""
   # Password from a Secret you manage. Set both name and key, for example:
   #   passwordSecret:
   #     name: n8n-redis
