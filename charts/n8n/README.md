@@ -102,7 +102,7 @@ All three use the same n8n container image, differentiated by command/args.
 1. **Encryption key** (`secretRefs.existingSecret`): in env mode, a Secret with the key `N8N_ENCRYPTION_KEY`. The chart reads only that key, so other keys in the Secret are ignored. In file mode the chart reads no Secret: mount the encryption key file and set its path in `secretRefs.env.N8N_ENCRYPTION_KEY_FILE`
 2. **Licence key** (`license.existingSecret`): the activation key from a Secret you manage. An inline `license.activationKey` goes in the chart's own Secret instead, never in a ConfigMap
 3. **Database password** (`database.passwordSecret`): PostgreSQL password — queue mode only
-4. **Redis password** (`redis.passwordSecret`): optional, for authenticated Redis — queue mode only
+4. **Redis password** (`redis.passwordSecret`): optional, for authenticated Redis or Valkey — queue mode only. Set both `name` and `key`; with either one missing the chart sends no password, and a server that requires one answers `NOAUTH`
 
 For production, use an external secrets operator (e.g., [External Secrets Operator](https://external-secrets.io/)) rather than storing secrets in values files.
 
