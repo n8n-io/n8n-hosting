@@ -158,12 +158,16 @@ spec:
         {{- end }}
         {{- if .Values.homeEmptyDir.enabled }}
         - name: home
-          emptyDir: {{- include "n8n.homeEmptyDirSource" . | nindent 12 }}
+          emptyDir: {{- include "n8n.emptyDirSource" .Values.homeEmptyDir | nindent 12 }}
         {{- end }}
         {{- if and (include "n8n.mainTaskRunnersEnabled" .) .Values.taskRunners.customConfig.enabled }}
         - name: task-runner-config
           configMap:
             name: {{ .Values.taskRunners.customConfig.configMapName }}
+        {{- end }}
+        {{- if and (include "n8n.mainTaskRunnersEnabled" .) .Values.taskRunners.tmpEmptyDir.enabled }}
+        - name: task-runner-tmp
+          emptyDir: {{- include "n8n.emptyDirSource" .Values.taskRunners.tmpEmptyDir | nindent 12 }}
         {{- end }}
         {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}

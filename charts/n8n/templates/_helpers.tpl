@@ -121,12 +121,13 @@ taskRunner). taskRunner is the task-runner sidecar on main and worker pods.
 {{- end -}}
 
 {{/*
-The emptyDir source for homeEmptyDir, with only the fields that are set.
+The emptyDir source for an emptyDir values block, such as homeEmptyDir or
+taskRunners.tmpEmptyDir, with only the fields that are set.
 */}}
-{{- define "n8n.homeEmptyDirSource" -}}
+{{- define "n8n.emptyDirSource" -}}
 {{- $src := dict -}}
-{{- with .Values.homeEmptyDir.sizeLimit }}{{ $_ := set $src "sizeLimit" . }}{{ end -}}
-{{- with .Values.homeEmptyDir.medium }}{{ $_ := set $src "medium" . }}{{ end -}}
+{{- with .sizeLimit }}{{ $_ := set $src "sizeLimit" . }}{{ end -}}
+{{- with .medium }}{{ $_ := set $src "medium" . }}{{ end -}}
 {{- toYaml $src -}}
 {{- end -}}
 
@@ -212,12 +213,18 @@ pods (queue mode) so both sidecars stay the same.
   {{- end }}
   {{- end }}
   {{- end }}
-  {{- if .Values.taskRunners.customConfig.enabled }}
+  {{- if or .Values.taskRunners.customConfig.enabled .Values.taskRunners.tmpEmptyDir.enabled }}
   volumeMounts:
+    {{- if .Values.taskRunners.customConfig.enabled }}
     - name: task-runner-config
       mountPath: /etc/n8n-task-runners.json
       subPath: {{ .Values.taskRunners.customConfig.configMapKey }}
       readOnly: true
+    {{- end }}
+    {{- if .Values.taskRunners.tmpEmptyDir.enabled }}
+    - name: task-runner-tmp
+      mountPath: /tmp
+    {{- end }}
   {{- end }}
 {{- end -}}
 
@@ -591,6 +598,15 @@ runner and n8n drift onto different versions. */ -}}
 {{- range $i, $vol := .Values.extraVolumes -}}
 {{- if eq (toString $vol.name) "home" -}}
 {{- $errs = append $errs (printf "extraVolumes[%d] is named home, which homeEmptyDir.enabled uses for its own volume. Rename extraVolumes[%d] and its mount." $i $i) -}}
+{{- end -}}
+{{- end -}}
+{{- end -}}
+
+{{/* --- Task-runner /tmp emptyDir --- */}}
+{{- if and .Values.taskRunners.enabled .Values.taskRunners.tmpEmptyDir.enabled -}}
+{{- range $i, $vol := .Values.extraVolumes -}}
+{{- if eq (toString $vol.name) "task-runner-tmp" -}}
+{{- $errs = append $errs (printf "extraVolumes[%d] is named task-runner-tmp, which taskRunners.tmpEmptyDir.enabled uses for its own volume. Rename extraVolumes[%d] and its mount." $i $i) -}}
 {{- end -}}
 {{- end -}}
 {{- end -}}

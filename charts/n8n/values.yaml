@@ -145,6 +145,15 @@ taskRunners:
     # Key in the ConfigMap containing the config file
     configMapKey: "n8n-task-runners.json"
 
+  # An emptyDir at /tmp in the task-runner sidecar. The Python runner needs a
+  # writable temporary directory to start each task, so enable this when you
+  # set readOnlyRootFilesystem for the sidecar. JavaScript does not need it.
+  tmpEmptyDir:
+    enabled: false
+    # Passed to the emptyDir. Empty leaves each unset.
+    sizeLimit: ""   # e.g. 64Mi
+    medium: ""      # "" for the node's disk, or Memory
+
   # Resource limits for task runner sidecar containers
   resources:
     requests:
@@ -508,13 +517,18 @@ podSecurityContext:
 # this.
 # readOnlyRootFilesystem is not set by default. n8n writes to ~/.n8n/, /tmp/
 # and other paths at runtime, so enabling it needs writable volumes mounted
-# at those paths.
-# Example that runs the task runner as nobody (UID and GID 65532), as
-# n8n's task-runner hardening guide recommends:
+# at those paths. For the task-runner sidecar, taskRunners.tmpEmptyDir mounts
+# /tmp.
+# Example that runs the task runner as nobody (UID and GID 65532) with a
+# read-only root filesystem, as n8n's task-runner hardening guide recommends:
 #   containerSecurityContext:
 #     taskRunner:
 #       runAsUser: 65532
 #       runAsGroup: 65532
+#       readOnlyRootFilesystem: true
+#   taskRunners:
+#     tmpEmptyDir:
+#       enabled: true
 containerSecurityContext:
   shared:
     allowPrivilegeEscalation: false

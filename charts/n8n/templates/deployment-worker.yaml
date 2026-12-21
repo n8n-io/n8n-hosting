@@ -154,9 +154,13 @@ spec:
           configMap:
             name: {{ .Values.taskRunners.customConfig.configMapName }}
         {{- end }}
+        {{- if and .Values.taskRunners.enabled .Values.taskRunners.tmpEmptyDir.enabled }}
+        - name: task-runner-tmp
+          emptyDir: {{- include "n8n.emptyDirSource" .Values.taskRunners.tmpEmptyDir | nindent 12 }}
+        {{- end }}
         {{- if .Values.homeEmptyDir.enabled }}
         - name: home
-          emptyDir: {{- include "n8n.homeEmptyDirSource" . | nindent 12 }}
+          emptyDir: {{- include "n8n.emptyDirSource" .Values.homeEmptyDir | nindent 12 }}
         {{- end }}
         {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}

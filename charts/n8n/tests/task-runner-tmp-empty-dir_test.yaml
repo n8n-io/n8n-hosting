@@ -1,0 +1,242 @@
+# taskRunners.tmpEmptyDir gives the task-runner sidecar a writable /tmp, which
+# the Python runner needs when the sidecar's root filesystem is read-only.
+suite: 'taskRunners.tmpEmptyDir'
+templates:
+  - templates/deployment-main.yaml
+  - templates/deployment-worker.yaml
+  - templates/deployment-webhook-processor.yaml
+  - templates/configmap.yaml
+  - templates/secrets.yaml
+set:
+  secretRefs.existingSecret: n8n-core-secrets
+  taskRunners.enabled: true
+tests:
+  - it: renders no tmp emptyDir by default
+    template: templates/deployment-worker.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: task-runner
+      - notExists:
+          path: spec.template.spec.containers[1].volumeMounts
+      - isNullOrEmpty:
+          path: spec.template.spec.volumes
+
+  - it: mounts the tmp emptyDir on the worker sidecar, and not on the n8n container
+    template: templates/deployment-worker.yaml
+    set:
+      taskRunners.tmpEmptyDir.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].volumeMounts
+          value:
+            - name: task-runner-tmp
+              mountPath: /tmp
+      - isNullOrEmpty:
+          path: spec.template.spec.containers[0].volumeMounts
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: task-runner-tmp
+            emptyDir: {}
+
+  - it: mounts the tmp emptyDir on the standalone main sidecar
+    template: templates/deployment-main.yaml
+    set:
+      queueMode.enabled: false
+      taskRunners.tmpEmptyDir.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].name
+          value: task-runner
+      - equal:
+          path: spec.template.spec.containers[1].volumeMounts
+          value:
+            - name: task-runner-tmp
+              mountPath: /tmp
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: task-runner-tmp
+            emptyDir: {}
+
+  - it: keeps the tmp emptyDir off the standalone main n8n container
+    template: templates/deployment-main.yaml
+    set:
+      queueMode.enabled: false
+      taskRunners.tmpEmptyDir.enabled: true
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[0].name
+          value: n8n-main
+      - notContains:
+          path: spec.template.spec.containers[0].volumeMounts
+          content:
+            name: task-runner-tmp
+          any: true
+
+  - it: passes sizeLimit and medium to the standalone main emptyDir
+    template: templates/deployment-main.yaml
+    set:
+      queueMode.enabled: false
+      taskRunners.tmpEmptyDir.enabled: true
+      taskRunners.tmpEmptyDir.sizeLimit: 64Mi
+      taskRunners.tmpEmptyDir.medium: Memory
+      homeEmptyDir.enabled: true
+      homeEmptyDir.sizeLimit: 1Gi
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: task-runner-tmp
+            emptyDir:
+              sizeLimit: 64Mi
+              medium: Memory
+
+  - it: adds no tmp emptyDir to a main pod without the sidecar
+    template: templates/deployment-main.yaml
+    set:
+      taskRunners.tmpEmptyDir.enabled: true
+    asserts:
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: task-runner-tmp
+          any: true
+
+  - it: adds no tmp emptyDir when task runners are disabled
+    template: templates/deployment-main.yaml
+    set:
+      queueMode.enabled: false
+      taskRunners.enabled: false
+      taskRunners.tmpEmptyDir.enabled: true
+    asserts:
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: task-runner-tmp
+          any: true
+
+  - it: adds no tmp emptyDir to workers when task runners are disabled
+    template: templates/deployment-worker.yaml
+    set:
+      taskRunners.enabled: false
+      taskRunners.tmpEmptyDir.enabled: true
+    asserts:
+      - isNullOrEmpty:
+          path: spec.template.spec.volumes
+
+  - it: adds no tmp emptyDir to webhook processors
+    template: templates/deployment-webhook-processor.yaml
+    set:
+      database.type: postgresdb
+      database.host: postgres.example.com
+      queueMode.enabled: true
+      redis.host: redis.example.com
+      webhookProcessor.enabled: true
+      taskRunners.tmpEmptyDir.enabled: true
+    asserts:
+      - isNullOrEmpty:
+          path: spec.template.spec.volumes
+      - isNullOrEmpty:
+          path: spec.template.spec.containers[0].volumeMounts
+
+  - it: mounts only the custom launcher config when tmpEmptyDir is off
+    template: templates/deployment-worker.yaml
+    set:
+      taskRunners.customConfig.enabled: true
+      taskRunners.customConfig.configMapName: runner-config
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].volumeMounts
+          value:
+            - name: task-runner-config
+              mountPath: /etc/n8n-task-runners.json
+              subPath: n8n-task-runners.json
+              readOnly: true
+      - notContains:
+          path: spec.template.spec.volumes
+          content:
+            name: task-runner-tmp
+          any: true
+
+  - it: passes sizeLimit and medium to the emptyDir
+    template: templates/deployment-worker.yaml
+    set:
+      taskRunners.tmpEmptyDir.enabled: true
+      taskRunners.tmpEmptyDir.sizeLimit: 64Mi
+      taskRunners.tmpEmptyDir.medium: Memory
+    asserts:
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: task-runner-tmp
+            emptyDir:
+              sizeLimit: 64Mi
+              medium: Memory
+
+  - it: mounts the custom launcher config next to the tmp emptyDir
+    template: templates/deployment-worker.yaml
+    set:
+      taskRunners.tmpEmptyDir.enabled: true
+      taskRunners.customConfig.enabled: true
+      taskRunners.customConfig.configMapName: runner-config
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].volumeMounts
+          value:
+            - name: task-runner-config
+              mountPath: /etc/n8n-task-runners.json
+              subPath: n8n-task-runners.json
+              readOnly: true
+            - name: task-runner-tmp
+              mountPath: /tmp
+
+  - it: rejects an extra volume named task-runner-tmp
+    template: templates/deployment-main.yaml
+    set:
+      taskRunners.tmpEmptyDir.enabled: true
+      extraVolumes:
+        - name: task-runner-tmp
+          emptyDir: {}
+    asserts:
+      - failedTemplate:
+          errorMessage: 'extraVolumes[0] is named task-runner-tmp, which taskRunners.tmpEmptyDir.enabled uses for its own volume. Rename extraVolumes[0] and its mount.'
+
+  - it: accepts an extra volume named task-runner-tmp when tmpEmptyDir is off
+    template: templates/deployment-main.yaml
+    set:
+      extraVolumes:
+        - name: task-runner-tmp
+          emptyDir: {}
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: accepts an extra volume named task-runner-tmp when task runners are disabled
+    template: templates/deployment-main.yaml
+    set:
+      taskRunners.enabled: false
+      taskRunners.tmpEmptyDir.enabled: true
+      extraVolumes:
+        - name: task-runner-tmp
+          emptyDir: {}
+    asserts:
+      - notFailedTemplate: {}
+
+  - it: rejects a medium the emptyDir does not accept
+    template: templates/deployment-worker.yaml
+    set:
+      taskRunners.tmpEmptyDir.enabled: true
+      taskRunners.tmpEmptyDir.medium: Disk
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/taskRunners/tmpEmptyDir/medium'"
+
+  - it: rejects a negative sizeLimit
+    template: templates/deployment-worker.yaml
+    set:
+      taskRunners.tmpEmptyDir.enabled: true
+      taskRunners.tmpEmptyDir.sizeLimit: -64Mi
+    asserts:
+      - failedTemplate:
+          errorPattern: "at '/taskRunners/tmpEmptyDir/sizeLimit'"
