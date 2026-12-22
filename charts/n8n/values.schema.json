@@ -320,6 +320,25 @@
           },
           "additionalProperties": false
         },
+        "tmpEmptyDir": {
+          "type": "object",
+          "description": "An emptyDir at /tmp in the task-runner sidecar. The Python runner needs it to start a task when the sidecar's root filesystem is read-only.",
+          "properties": {
+            "enabled": { "type": "boolean" },
+            "sizeLimit": {
+              "type": "string",
+              "pattern": "^$|^\\+?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))(([KMGTPE]i)|[numkMGTPE]|([eE](\\+|-)?(([0-9]+(\\.[0-9]*)?)|(\\.[0-9]+))))?$",
+              "description": "A non-negative Kubernetes quantity for the emptyDir, such as 64Mi. Empty leaves it unset."
+            },
+            "medium": {
+              "type": "string",
+              "enum": ["", "Memory"],
+              "description": "The emptyDir medium. Empty uses the node's disk."
+            }
+          },
+          "required": ["enabled"],
+          "additionalProperties": false
+        },
         "resources": { "type": "object" },
         "extraEnv": { "description": "Retired. Set env.taskRunner instead." },
         "probes": {
