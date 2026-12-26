@@ -809,7 +809,8 @@ executions:
 # webhook-processor pods, and one for each component.
 #   shared:           main, worker and webhook-processor pods
 #   main, worker, webhookProcessor: that component only, over shared
-#   taskRunner:       the task-runner sidecar only; shared does not reach it
+#   taskRunner:       the task-runner sidecar only; shared does not reach it,
+#                     so set GENERIC_TIMEZONE in both for Code nodes to use it
 # Values can be strings, numbers or booleans. A value can also be a reference,
 # written as you would under valueFrom: secretKeyRef, configMapKeyRef, fieldRef
 # or resourceFieldRef. References go in the container's env list instead.
