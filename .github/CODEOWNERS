@@ -1,0 +1,4 @@
+# Workflows here can read the release App's private key and publish the chart, so
+# a change to one asks an owner for review.
+/.github/workflows/ @TMWilds
+/.github/CODEOWNERS @TMWilds

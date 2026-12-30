@@ -40,6 +40,10 @@ jobs:
         with:
           app-id: ${{ secrets.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          # Only what the steps below use, so a permission the App gains later
+          # does not reach this job.
+          permission-contents: write
+          permission-pull-requests: write
 
       # A maintenance branch only ever takes changes that keep existing installs
       # working. A breaking change there would be a major on an old line. This
