@@ -4,6 +4,13 @@ All notable changes to the n8n Helm chart will be documented in this file.
 
 This file is automatically managed by [Release Please](https://github.com/googleapis/release-please).
 
+## [2.2.0](https://github.com/n8n-io/n8n-hosting/compare/v2.1.0...v2.2.0) (2026-12-30)
+
+
+### Features
+
+* **chart:** bump n8n to 3.7.7 ([#328](https://github.com/n8n-io/n8n-hosting/issues/328)) ([fb1b857](https://github.com/n8n-io/n8n-hosting/commit/fb1b8576b949103862a83057e3822f785142f51e))
+
 ## [2.1.0](https://github.com/n8n-io/n8n-hosting/compare/v2.0.0...v2.1.0) (2026-12-09)
 
 
