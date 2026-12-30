@@ -53,6 +53,12 @@ taskRunners:
   #   configMapName: "n8n-runner-config"
   #   configMapKey: "n8n-task-runners.json"
 
+  # Optional: a writable /tmp for the runner. The Python runner needs it when
+  # containerSecurityContext.shared or .taskRunner sets readOnlyRootFilesystem.
+  # tmpEmptyDir:
+  #   enabled: true
+  #   sizeLimit: 64Mi
+
 # External database
 database:
   type: postgresdb

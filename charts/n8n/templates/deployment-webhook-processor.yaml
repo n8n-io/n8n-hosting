@@ -142,7 +142,7 @@ spec:
       volumes:
         {{- if .Values.homeEmptyDir.enabled }}
         - name: home
-          emptyDir: {{- include "n8n.homeEmptyDirSource" . | nindent 12 }}
+          emptyDir: {{- include "n8n.emptyDirSource" .Values.homeEmptyDir | nindent 12 }}
         {{- end }}
         {{- with .Values.extraVolumes }}
         {{- toYaml . | nindent 8 }}

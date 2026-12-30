@@ -596,14 +596,22 @@ If you run PostgreSQL or Redis in the cluster beside n8n, they get an assigned U
 The n8n containers and the task-runner sidecar set `allowPrivilegeEscalation: false` and drop all capabilities. Containers added with `extraContainers` or `extraInitContainers` get none of them. `taskRunner` applies to the task-runner sidecar on both main and worker pods.
 
 ```yaml
-# Run the task runner as nobody (UID and GID 65532), as n8n's hardening guide recommends.
+# Run the task runner as nobody (UID and GID 65532) with a read-only root
+# filesystem, as n8n's hardening guide recommends.
 containerSecurityContext:
   taskRunner:
     runAsUser: 65532
     runAsGroup: 65532
+    readOnlyRootFilesystem: true
+taskRunners:
+  tmpEmptyDir:
+    enabled: true
+    sizeLimit: 64Mi
 ```
 
-`readOnlyRootFilesystem` needs writable volumes at the paths n8n writes to, such as `/tmp` and `~/.n8n`. `homeEmptyDir.enabled` covers the home directory, and `extraVolumes` and `extraVolumeMounts` add the rest to the n8n containers. They do not reach the task-runner sidecar, so if you set `readOnlyRootFilesystem` in `shared`, set it to `null` for `taskRunner`.
+`readOnlyRootFilesystem` needs writable volumes at the paths n8n writes to, such as `/tmp` and `~/.n8n`. `homeEmptyDir.enabled` covers the home directory, and `extraVolumes` and `extraVolumeMounts` add the rest to the n8n containers. They do not reach the task-runner sidecar.
+
+For the task-runner sidecar, `taskRunners.tmpEmptyDir.enabled` mounts an emptyDir at `/tmp`. The Python runner needs a writable temporary directory to start each task. Without one, Python Code nodes fail with `Task subprocess exited with code -1`. JavaScript Code nodes do not need it. The sidecar also takes `shared`, so enable `tmpEmptyDir` when either `shared` or `taskRunner` sets `readOnlyRootFilesystem`. `taskRunners.tmpEmptyDir.sizeLimit` and `taskRunners.tmpEmptyDir.medium` set the emptyDir's size limit and medium. With `medium: Memory`, the files count against the sidecar's memory limit.
 
 ## Task Runners
 
